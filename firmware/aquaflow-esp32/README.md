@@ -22,6 +22,11 @@ Esta e uma fatia fora do MVP atual da API/dashboard; ainda nao foi validada em h
   do motivo. Sem conexao ou sem PUBACK no prazo, a leitura vai para a fila local e e
   reenviada com o **mesmo** `event_id` (o ingestor deduplica por `device_id` + `event_id`).
 - Credenciais e host do broker ficam em `include/secrets.h`; porta e QoS em `include/config.h`.
+- **Recuperacao automatica** (a partir da versao 0.2.0): a placa reinicia sozinha se nao
+  conectar ao Wi-Fi em 30 s, se nao obtiver o horario via NTP em 30 s ou se passar 2 minutos
+  sem nenhuma leitura confirmada pelo broker. Sem isso, uma queda de rede podia deixar a
+  placa parada com a luz acesa e sem enviar nada. O monitor serial mostra o motivo antes
+  de reiniciar ("Reiniciando a placa: ..."). Os prazos ficam em `include/config.h`.
 
 ## Pre-requisitos
 
@@ -101,7 +106,7 @@ medicao fisica antes de confiar no volume.
 ## Limitacoes conhecidas (MVP do firmware)
 
 - O volume acumulado e contado em RAM; um reboot zera o contador local (a API ainda preserva o historico recebido).
-- A fila de reenvio e em memoria e de tamanho fixo (`PENDING_QUEUE_SIZE`); reinicios descartam o que estiver pendente.
+- A fila de reenvio e em memoria e de tamanho fixo (`PENDING_QUEUE_SIZE`); reinicios descartam o que estiver pendente. Isso inclui os reinicios automaticos por falta de rede, entao a agua que passar enquanto a placa estiver sem conexao nao e registrada.
 - A publicacao usa MQTT sem TLS (porta 1883), protegida apenas pela rede local. Para
   producao, use TLS e credencial de publicacao por dispositivo, com ACL por topico
   (ver `docs/contrato-mqtt.md`).

@@ -13,11 +13,27 @@ FlowSensor flowSensor;
 TelemetryClient telemetryClient;
 unsigned long lastSampleAt = 0;
 
+// Reiniciar e a forma mais segura de sair de um estado de rede travado: o boot refaz
+// Wi-Fi, NTP e MQTT do zero. O volume acumulado volta a zero, e o servidor ja trata
+// isso como reinicio do contador. A fila local, que fica na memoria, e perdida.
+[[noreturn]] void restartBoard(const char *reason) {
+    Serial.printf("\nReiniciando a placa: %s\n", reason);
+    Serial.flush();
+    delay(200);
+    ESP.restart();
+    while (true) {
+    }
+}
+
 void connectWiFi() {
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     Serial.printf("Conectando ao WiFi \"%s\"", WIFI_SSID);
+    unsigned long startedAt = millis();
     while (WiFi.status() != WL_CONNECTED) {
+        if (millis() - startedAt >= WIFI_CONNECT_TIMEOUT_MS) {
+            restartBoard("sem Wi-Fi dentro do tempo limite");
+        }
         delay(500);
         Serial.print(".");
     }
@@ -28,8 +44,12 @@ void connectWiFi() {
 void syncTime() {
     configTime(0, 0, "pool.ntp.org", "time.nist.gov");
     Serial.print("Sincronizando horario via NTP");
+    unsigned long startedAt = millis();
     time_t now = time(nullptr);
     while (now < 24 * 3600) {
+        if (millis() - startedAt >= NTP_SYNC_TIMEOUT_MS) {
+            restartBoard("sem horario via NTP dentro do tempo limite");
+        }
         delay(500);
         Serial.print(".");
         now = time(nullptr);
@@ -72,6 +92,9 @@ void loop() {
     telemetryClient.flushPending();
 
     unsigned long now = millis();
+    if (now - telemetryClient.lastDeliveredAt() >= MAX_TIME_WITHOUT_DELIVERY_MS) {
+        restartBoard("nenhuma leitura confirmada pelo broker no tempo limite");
+    }
     if (now - lastSampleAt >= SAMPLE_INTERVAL_MS) {
         unsigned long elapsed = now - lastSampleAt;
         lastSampleAt = now;

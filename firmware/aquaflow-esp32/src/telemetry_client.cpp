@@ -37,6 +37,7 @@ void TelemetryClient::begin(const char *brokerHost, int brokerPort, const char *
                             const char *deviceKey) {
     m_deviceSerial = deviceSerial;
     m_deviceKey = deviceKey;
+    m_lastDeliveredAt = millis(); // o prazo sem entrega comeca a contar aqui.
     m_brokerUri = String("mqtt://") + brokerHost + ":" + String(brokerPort);
     m_topic = String(MQTT_TOPIC_PREFIX) + urlEncodeSegment(m_deviceSerial) + MQTT_TOPIC_SUFFIX;
 
@@ -141,6 +142,7 @@ SendResult TelemetryClient::send(const TelemetryReading &reading) {
         }
         delay(20); // cede a CPU a task do esp-mqtt, que processa o PUBACK.
     }
+    m_lastDeliveredAt = millis();
     return SendResult::Accepted;
 }
 

@@ -47,6 +47,9 @@ public:
 
     size_t pendingCount() const { return m_pendingCount; }
 
+    // millis() da ultima leitura confirmada pelo broker (PUBACK), ou do inicio do cliente.
+    unsigned long lastDeliveredAt() const { return m_lastDeliveredAt; }
+
 private:
     String buildPayload(const TelemetryReading &reading) const;
 
@@ -66,4 +69,5 @@ private:
     TelemetryReading m_pending[PENDING_QUEUE_SIZE];
     size_t m_pendingHead = 0;
     size_t m_pendingCount = 0;
+    unsigned long m_lastDeliveredAt = 0;
 };

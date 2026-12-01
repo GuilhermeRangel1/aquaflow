@@ -22,6 +22,15 @@ constexpr int MQTT_PUBLISH_QOS = 1;
 // Sem PUBACK dentro desse prazo a leitura vai para a fila local e e reenviada.
 constexpr unsigned long MQTT_PUBLISH_TIMEOUT_MS = 10000;
 
+// Recuperacao automatica: a placa reinicia em vez de ficar parada com a luz acesa.
+// Tempo maximo para conectar ao Wi-Fi antes de reiniciar, em milissegundos.
+constexpr unsigned long WIFI_CONNECT_TIMEOUT_MS = 30000;
+// Tempo maximo para obter o horario via NTP antes de reiniciar, em milissegundos.
+constexpr unsigned long NTP_SYNC_TIMEOUT_MS = 30000;
+// Tempo maximo sem nenhuma leitura confirmada pelo broker antes de reiniciar.
+// Cobre quedas de rede ou do broker das quais a placa nao se recupera sozinha.
+constexpr unsigned long MAX_TIME_WITHOUT_DELIVERY_MS = 120000;
+
 // Prefixo e sufixo do topico de telemetria: aquaflow/v1/devices/{serial}/telemetry.
 // O {serial} e inserido como um unico segmento, codificado em URL (ver telemetry_client).
 constexpr const char *MQTT_TOPIC_PREFIX = "aquaflow/v1/devices/";
