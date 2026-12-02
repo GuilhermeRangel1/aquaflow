@@ -94,3 +94,23 @@ def test_window_is_skipped_without_coverage_gap_or_with_decreasing_volume() -> N
     invalid = _full_history()
     invalid[3] = _sample(60, "102", quality="invalid")
     assert _window(invalid, _sample(299, "111"))[0] is None
+
+
+def test_short_delivery_pause_keeps_the_window_and_its_exact_volume() -> None:
+    # A 55 s pause (Wi-Fi stall) exceeds 1.5 intervals but loses no water.
+    history = [_sample(-20, "100"), *[_sample(30 * i, str(100 + i)) for i in (0, 1, 2)]]
+    history += [_sample(115, "104"), *[_sample(30 * i, str(100 + i)) for i in range(5, 10)]]
+    features, reason = _window(history, _sample(299, "111"))
+    assert reason is None and features is not None
+    assert features["volume_delta_liters"] == 11
+
+
+def test_pause_longer_than_a_minute_or_duplicate_still_skips_the_window() -> None:
+    long_pause = [_sample(-20, "100"), _sample(0, "100"), _sample(30, "101"), _sample(95, "104")]
+    long_pause += [_sample(30 * i, str(100 + i)) for i in range(4, 10)]
+    assert _window(long_pause, _sample(299, "111"))[1] == (
+        "Lacuna ou timestamp duplicado na janela de cinco minutos."
+    )
+    duplicate = _full_history()
+    duplicate[4] = _sample(60, "102")
+    assert _window(duplicate, _sample(299, "111"))[0] is None

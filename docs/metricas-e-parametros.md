@@ -27,6 +27,8 @@ Os valores estão classificados como **padrão**, **limite**, **parâmetro do ex
 
 O modelo experimental abre um aviso após duas janelas consecutivas sinalizadas no mesmo medidor. Uma previsão isolada continua disponível na Telemetria. Uma leitura normal, uma janela sem avaliação ou uma lacuna separa os episódios. O reprocessamento de leituras já avaliadas preserva as inferências sem abrir outro aviso.
 
+Em medidores que enviam leituras com intervalo menor que cinco minutos, uma janela continua avaliável quando duas leituras seguidas ficam até 60 s separadas, ou até 1,5 intervalo esperado se esse valor for maior. Uma pausa curta de entrega, como uma oscilação de Wi-Fi, não perde água: a leitura seguinte traz o volume acumulado, e o total da janela continua exato. Pausas maiores, timestamps duplicados, leituras inválidas e contador que diminui deixam a janela sem avaliação ([`ml/feature_transforms.py`](../ml/feature_transforms.py)). A regra foi ajustada após o ensaio físico de 02/12/2026, quando uma pausa de 15 s da rede descartou uma janela inteira.
+
 
 Esses limites são regras de monitoramento configuráveis ou decisões atuais do protótipo. Um alerta indica um comportamento a verificar; não confirma nem localiza fisicamente um vazamento.
 

@@ -43,12 +43,20 @@ def transform_reading(
     }
 
 
+# Longest pause between two readings that still lets a five-minute window be evaluated.
+MAX_SHORT_GAP_SECONDS = 60
+
+
 def transform_window(
     history: list[Any], reading: Any, window_seconds: int
 ) -> tuple[dict[str, float] | None, str | None]:
     """Build features from a complete interval and its preceding baseline."""
     end = reading["recorded_at"]
     tolerance = timedelta(seconds=reading["expected_interval_seconds"] * 1.5)
+    # A short pause in delivery (e.g. a Wi-Fi stall) loses no water: the next reading's
+    # cumulative volume still covers it, so the window total stays exact. Only longer
+    # gaps, duplicates and counter decreases make the window unusable.
+    step_tolerance = max(tolerance, timedelta(seconds=MAX_SHORT_GAP_SECONDS))
     window = timedelta(seconds=window_seconds)
     boundary = reading["window_start"]
     coverage_tolerance = min(tolerance, timedelta(seconds=60))
@@ -62,7 +70,7 @@ def transform_window(
     samples = [*history[candidates[-1]:], reading]
     for before, after in pairwise(samples):
         step = after["recorded_at"] - before["recorded_at"]
-        if not timedelta(0) < step <= tolerance:
+        if not timedelta(0) < step <= step_tolerance:
             return None, "Lacuna ou timestamp duplicado na janela de cinco minutos."
     if any(
         sample["quality"] != "valid" or sample["cumulative_volume_liters"] is None
