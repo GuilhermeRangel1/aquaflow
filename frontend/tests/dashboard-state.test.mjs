@@ -8,6 +8,8 @@ import {
   newestAnalysis,
   describeElapsed,
   nextAnalysisAt,
+  analysisWindowSeconds,
+  describeWindow,
   orderHoursFromMidnight,
   resolveActivePropertyId,
   resolveDashboardRoute,
@@ -121,4 +123,19 @@ test("elapsed time is written in plain words", () => {
   assert.equal(describeElapsed(185 * 60_000), "3 horas e 5 minutos");
   assert.equal(describeElapsed(26 * 3_600_000), "1 dia");
   assert.equal(describeElapsed(-5), "menos de 1 minuto");
+});
+
+test("kiosk windows change the next result time and the window description", () => {
+  const at = (value) => Date.parse(value);
+  assert.equal(nextAnalysisAt(at("2026-12-03T12:03:45Z"), 150), at("2026-12-03T12:05:00Z"));
+  assert.equal(nextAnalysisAt(at("2026-12-03T12:01:10Z"), 150), at("2026-12-03T12:02:30Z"));
+  assert.equal(nextAnalysisAt(at("2026-12-03T12:01:10Z")), at("2026-12-03T12:05:00Z"));
+  assert.equal(analysisWindowSeconds(null), 300);
+  assert.equal(analysisWindowSeconds([{ explanation: {} }]), 300);
+  assert.equal(
+    analysisWindowSeconds([{ explanation: {} }, { explanation: { analysis_window_seconds: 150 } }]),
+    150,
+  );
+  assert.equal(describeWindow(150), "2,5 minutos");
+  assert.equal(describeWindow(300), "5 minutos");
 });

@@ -9,7 +9,10 @@ import {
   YAxis,
 } from "recharts";
 import {
+  analysisWindowSeconds,
+  DEFAULT_ANALYSIS_WINDOW_SECONDS,
   describeElapsed,
+  describeWindow,
   describeReadingAnalysis,
   newestAnalysis,
   nextAnalysisAt,
@@ -36,6 +39,7 @@ type Analysis = {
   status: "scored" | "skipped";
   predicted_anomaly: boolean | null;
   anomaly_probability: number | null;
+  explanation?: { analysis_window_seconds?: number };
 };
 type ReadingPage = {
   items: Reading[];
@@ -288,9 +292,12 @@ function LiveReadings({
   }, [deviceId, load, minutes, paused, refresh]);
 
   const grouped = interval < 300;
+  const windowSeconds = analysisWindowSeconds(analyses);
+  const kiosk = grouped && windowSeconds < DEFAULT_ANALYSIS_WINDOW_SECONDS;
+  const windowLabel = describeWindow(windowSeconds);
   const nextAnalysis =
     grouped && health?.connectivity === "online" && updatedAt !== undefined
-      ? nextAnalysisAt(updatedAt)
+      ? nextAnalysisAt(updatedAt, windowSeconds)
       : null;
   const history = older.at(-1) ?? page;
   const latest = page?.items[0];
@@ -511,9 +518,16 @@ function LiveReadings({
         <p>
           O sistema compara a água que passou com exemplos de consumo comum e fora do comum.{" "}
           {grouped
-            ? "Neste medidor, as leituras são analisadas juntas, em períodos de 5 minutos. A vazão aparece na hora, mas o resultado só sai quando o período termina."
+            ? `Neste medidor, as leituras são analisadas juntas, em períodos de ${windowLabel}. A vazão aparece na hora, mas o resultado só sai quando o período termina.`
             : "Neste medidor, cada leitura traz a água que passou desde a leitura anterior, e o sistema analisa esse período."}
         </p>
+        {kiosk && (
+          <p className="telemetry-kiosk" role="note">
+            <strong>Modo demonstração.</strong> Para encurtar a espera, cada período tem{" "}
+            {windowLabel} e é avaliado como um período de 5 minutos com a mesma água. Um uso que
+            começa e termina dentro do período recebe o mesmo resultado do modo normal.
+          </p>
+        )}
         {nextAnalysis !== null && (
           <p>
             Próximo resultado a partir de{" "}
@@ -521,6 +535,7 @@ function LiveReadings({
               {new Date(nextAnalysis).toLocaleTimeString("pt-BR", {
                 hour: "2-digit",
                 minute: "2-digit",
+                second: windowSeconds % 60 ? "2-digit" : undefined,
                 timeZone: timezone,
               })}
             </strong>

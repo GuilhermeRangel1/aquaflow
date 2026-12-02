@@ -48,9 +48,18 @@ MAX_SHORT_GAP_SECONDS = 60
 
 
 def transform_window(
-    history: list[Any], reading: Any, window_seconds: int
+    history: list[Any],
+    reading: Any,
+    window_seconds: int,
+    model_window_seconds: int | None = None,
 ) -> tuple[dict[str, float] | None, str | None]:
-    """Build features from a complete interval and its preceding baseline."""
+    """Build features from a complete interval and its preceding baseline.
+
+    When the analysis window is shorter than the model's training window (kiosk mode),
+    the block is presented as a full model window with the same liters: the remaining
+    time is treated as having no flow. A use that starts and ends inside the block then
+    yields exactly the features a regular window would give.
+    """
     end = reading["recorded_at"]
     tolerance = timedelta(seconds=reading["expected_interval_seconds"] * 1.5)
     # A short pause in delivery (e.g. a Wi-Fi stall) loses no water: the next reading's
@@ -81,6 +90,8 @@ def transform_window(
     if any(after < before for before, after in pairwise(volumes)):
         return None, "O contador de volume diminuiu dentro da janela de cinco minutos."
     elapsed = (end - samples[0]["recorded_at"]).total_seconds() / 60
+    if model_window_seconds is not None and model_window_seconds > window_seconds:
+        elapsed += (model_window_seconds - window_seconds) / 60
     delta = float(volumes[-1] - volumes[0])
     return transform_reading(
         flow_rate_liters_minute=delta / elapsed,

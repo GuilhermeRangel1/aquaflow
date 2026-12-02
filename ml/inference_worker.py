@@ -21,6 +21,18 @@ from feature_transforms import transform_window
 
 logger = logging.getLogger("aquaflow.ml.inference")
 MODEL_WINDOW_SECONDS = 300
+
+
+def analysis_window_seconds(value: str | None = None) -> int:
+    """Window used to group high-frequency readings; shorter than 300 s only in kiosk mode."""
+    raw = os.getenv("ML_ANALYSIS_WINDOW_SECONDS", "300") if value is None else value
+    seconds = int(raw)
+    if not 60 <= seconds <= MODEL_WINDOW_SECONDS or MODEL_WINDOW_SECONDS % seconds:
+        raise ValueError(
+            "ML_ANALYSIS_WINDOW_SECONDS deve dividir 300 e ficar entre 60 e 300 segundos"
+        )
+    return seconds
+
 _health_lock = Lock()
 _health: dict[str, Any] = {
     "status": "starting",
@@ -90,10 +102,16 @@ async def _record_ml_alert(
     )
     if already_scored:
         return
+    # Kiosk windows store the equivalent model duration in the features; the alert
+    # period must use the time the block really covered.
+    observed_minutes = float(
+        explanation.get("observed_elapsed_minutes", features["elapsed_minutes"])
+    )
     previous = await connection.fetchrow(
         """
         SELECT i.id, i.predicted_anomaly, r.recorded_at,
-               i.feature_values->>'elapsed_minutes' AS minutes
+               COALESCE(i.explanation->>'observed_elapsed_minutes',
+                        i.feature_values->>'elapsed_minutes') AS minutes
         FROM ml_inferences i JOIN telemetry_readings r ON r.id = i.reading_id
         WHERE r.device_id = $1 AND i.model_version = $2
           AND r.recorded_at < $3
@@ -101,7 +119,7 @@ async def _record_ml_alert(
         ORDER BY r.recorded_at DESC, r.id DESC LIMIT 1
         """,
         reading["device_id"], model_version, end,
-        float(features["elapsed_minutes"]) * 60 + 1,
+        observed_minutes * 60 + 1,
     )
     if previous is None or previous["predicted_anomaly"] is not True:
         return
@@ -252,7 +270,7 @@ def load_model(model_path: Path, report_path: Path) -> tuple[Any, dict[str, Any]
 
 
 async def _aggregate_window(
-    connection: Any, reading: Any
+    connection: Any, reading: Any, window_seconds: int = MODEL_WINDOW_SECONDS
 ) -> tuple[dict[str, float] | None, str | None]:
     end = reading["recorded_at"]
     tolerance = timedelta(seconds=reading["expected_interval_seconds"] * 1.5)
@@ -267,7 +285,7 @@ async def _aggregate_window(
         """,
         reading["device_id"], boundary - coverage_tolerance, end,
     )
-    return transform_window(history, reading, MODEL_WINDOW_SECONDS)
+    return transform_window(history, reading, window_seconds, MODEL_WINDOW_SECONDS)
 
 
 async def run_batch(
@@ -277,6 +295,7 @@ async def run_batch(
     report: dict[str, Any],
     model_version: str,
     batch_size: int = 100,
+    window_seconds: int = MODEL_WINDOW_SECONDS,
 ) -> int:
     """Score valid readings not yet processed by this model version."""
     async with pool.acquire() as connection:
@@ -290,19 +309,20 @@ async def run_batch(
             JOIN devices AS d ON d.id = r.device_id
             JOIN properties AS p ON p.id = d.property_id AND p.archived_at IS NULL
             CROSS JOIN LATERAL (
-                SELECT date_bin(interval '5 minutes', r.recorded_at,
+                SELECT date_bin($3::double precision * interval '1 second', r.recorded_at,
                                 timestamptz '2000-01-01 00:00:00+00') AS window_start
             ) AS bucket
             WHERE r.quality = 'valid'
               AND (
                 d.expected_interval_seconds >= 300 OR (
-                  bucket.window_start + interval '5 minutes'
+                  bucket.window_start + $3::double precision * interval '1 second'
                       + d.expected_interval_seconds * interval '1 second' <= now()
                   AND r.received_at + d.expected_interval_seconds * interval '1 second' <= now()
                   AND NOT EXISTS (
                     SELECT 1 FROM telemetry_readings AS later
                     WHERE later.device_id = r.device_id AND later.quality = 'valid'
-                      AND later.recorded_at < bucket.window_start + interval '5 minutes'
+                      AND later.recorded_at
+                          < bucket.window_start + $3::double precision * interval '1 second'
                       AND (later.recorded_at, later.id) > (r.recorded_at, r.id)
                   )
                   AND NOT EXISTS (
@@ -310,7 +330,8 @@ async def run_batch(
                     JOIN ml_inferences AS i ON i.reading_id = earlier.id
                     WHERE earlier.device_id = r.device_id AND i.model_version = $1
                       AND earlier.recorded_at >= bucket.window_start
-                      AND earlier.recorded_at < bucket.window_start + interval '5 minutes'
+                      AND earlier.recorded_at
+                          < bucket.window_start + $3::double precision * interval '1 second'
                   )
                 )
               )
@@ -326,6 +347,7 @@ async def run_batch(
             """,
             model_version,
             batch_size,
+            float(window_seconds),
         )
         if not readings:
             return 0
@@ -339,11 +361,24 @@ async def run_batch(
                         "Fuso da propriedade diferente do fuso usado no treinamento."
                     )
                 else:
-                    features, reason = await _aggregate_window(connection, reading)
+                    features, reason = await _aggregate_window(
+                        connection, reading, window_seconds
+                    )
                 if features is not None:
+                    observed = features["elapsed_minutes"] - (
+                        MODEL_WINDOW_SECONDS - window_seconds
+                    ) / 60
                     prepared.append({
                         "reading": reading, "features": features,
-                        "derivation": "cumulative_volume_5min_window",
+                        "derivation": (
+                            "cumulative_volume_5min_window"
+                            if window_seconds == MODEL_WINDOW_SECONDS
+                            else "cumulative_volume_kiosk_window_as_5min"
+                        ),
+                        "window": {
+                            "analysis_window_seconds": window_seconds,
+                            "observed_elapsed_minutes": round(observed, 6),
+                        },
                     })
                 else:
                     pending.append({
@@ -471,6 +506,7 @@ async def run_batch(
                             "method": "single_feature_replacement_vs_training_median",
                             "classification_threshold": threshold,
                             "input_derivation": item["derivation"],
+                            **item.get("window", {}),
                             "top_signals": ranked_effects[:3],
                             "interpretation": (
                                 "Sensitivity estimate, not causal attribution; replacing one "
@@ -545,6 +581,7 @@ async def serve() -> None:
         os.getenv("ML_TRAINING_REPORT_PATH", "data/ml/training-bench-v2/metrics.json")
     )
     poll_seconds = max(1, int(os.getenv("ML_POLL_SECONDS", "5")))
+    window_seconds = analysis_window_seconds()
     model, report, version = load_model(model_path, report_path)
     pool = await asyncpg.create_pool(database_url, min_size=1, max_size=4)
     now = datetime.now(UTC).isoformat()
@@ -555,6 +592,7 @@ async def serve() -> None:
             model_version=version,
             started_at=now,
             last_check_at=now,
+            analysis_window_seconds=window_seconds,
         )
     _start_health_server()
     logger.info(
@@ -562,6 +600,13 @@ async def serve() -> None:
         report["selected_model"],
         version,
     )
+    if window_seconds != MODEL_WINDOW_SECONDS:
+        logger.warning(
+            "Kiosk mode: high-frequency meters are analyzed in %d s windows, each scored "
+            "as a %d s window with the same liters",
+            window_seconds,
+            MODEL_WINDOW_SECONDS,
+        )
     try:
         while True:
             try:
@@ -584,7 +629,13 @@ async def serve() -> None:
                             _health["model_name"] = report["selected_model"]
                             _health["model_version"] = version
                         logger.info("Activated experimental model %s", version)
-                processed = await run_batch(pool, model=model, report=report, model_version=version)
+                processed = await run_batch(
+                    pool,
+                    model=model,
+                    report=report,
+                    model_version=version,
+                    window_seconds=window_seconds,
+                )
                 with _health_lock:
                     _health["status"] = "healthy"
                     _health["last_check_at"] = datetime.now(UTC).isoformat()
@@ -623,7 +674,13 @@ async def _run_once() -> None:
     database_url = os.environ["DATABASE_URL"].replace("postgresql+asyncpg://", "postgresql://")
     pool = await asyncpg.create_pool(database_url, min_size=1, max_size=2)
     try:
-        processed = await run_batch(pool, model=model, report=report, model_version=version)
+        processed = await run_batch(
+            pool,
+            model=model,
+            report=report,
+            model_version=version,
+            window_seconds=analysis_window_seconds(),
+        )
         print(
             json.dumps(
                 {"model_version": version, "processed": processed},

@@ -190,6 +190,8 @@ services:
       ML_MODEL_PATH: /app/data/ml/training-bench-v2/best_model.joblib
       ML_TRAINING_REPORT_PATH: /app/data/ml/training-bench-v2/metrics.json
       ML_POLL_SECONDS: ${ML_POLL_SECONDS:-5}
+      # Modo quiosque: 150 analisa medidores rápidos em blocos de 2,5 min. Padrão: 300 (5 min).
+      ML_ANALYSIS_WINDOW_SECONDS: ${ML_ANALYSIS_WINDOW_SECONDS:-300}
       ML_HEALTH_PORT: 8081
     volumes:
       - ./data/ml:/app/data/ml:ro

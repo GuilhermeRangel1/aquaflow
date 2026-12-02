@@ -25,9 +25,15 @@ type Inference = {
 };
 
 /** Technical details in plain words. The model's sine/cosine time features become the day and time. */
+/** Kiosk windows score a short block as five minutes; people should see the real span. */
+function observedMinutes(result: Inference) {
+  const observed = result.explanation.observed_elapsed_minutes;
+  return typeof observed === "number" ? observed : result.feature_values.elapsed_minutes;
+}
+
 function PlainDetails({ result, timezone }: { result: Inference; timezone?: string }) {
   const end = new Date(result.recorded_at);
-  const minutes = result.feature_values.elapsed_minutes;
+  const minutes = observedMinutes(result);
   const volume = result.feature_values.volume_delta_liters;
   const flow = result.feature_values.flow_rate_liters_minute;
   const time = (date: Date) =>
@@ -139,7 +145,7 @@ export function MeterInference({
           : "Sem dados suficientes";
 
   const volume = scored?.feature_values.volume_delta_liters;
-  const minutes = scored?.feature_values.elapsed_minutes;
+  const minutes = scored ? observedMinutes(scored) : undefined;
   const threshold = scored?.explanation.classification_threshold;
   const probability = scored?.anomaly_probability ?? null;
 

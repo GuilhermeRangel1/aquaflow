@@ -141,6 +141,7 @@ As configurações opcionais ficam em `.env`. Use `.env.example` como modelo; ma
 | `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | Credenciais da conta demo. |
 | `MQTT_PUBLISH_PASSWORD`, `MQTT_INGEST_PASSWORD` | Credenciais locais do publicador e do consumidor MQTT. |
 | `ML_POLL_SECONDS` | Intervalo de consulta do worker de inferência, em segundos. |
+| `ML_ANALYSIS_WINDOW_SECONDS` | Duração dos períodos de análise de medidores rápidos, como o ESP32. Padrão 300 (5 min); 150 liga o modo quiosque ([demonstração](docs/demonstracao.md#modo-quiosque-stand)). |
 
 Os padrões e os limites configuráveis são para desenvolvimento. Para não expor a instância, mantenha-a no computador local; os serviços não foram preparados como configuração de produção.
 

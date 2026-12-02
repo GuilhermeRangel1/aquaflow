@@ -92,6 +92,33 @@ Para abrir o notebook de exploração e gráficos, configure as dependências em
 
 Cadastre o ESP32 em **Medidores**, copie a chave do dispositivo e configure o firmware conforme o [guia de montagem](../firmware/aquaflow-esp32/README.md). Configure o intervalo esperado de **5 segundos**. Acompanhe a leitura em **Telemetria e inferências** ou em **Medidores → Ver detalhes**, que consultam a API automaticamente.
 
+### Modo quiosque (stand)
+
+No modo normal, a análise do ESP32 usa períodos de 5 minutos, e o aviso exige dois períodos seguidos (10 minutos). Para um stand com visitantes, o modo quiosque encurta cada período para 2,5 minutos. Para ligá-lo, acrescente a linha `ML_ANALYSIS_WINDOW_SECONDS=150` ao `.env` e recrie o serviço de análise:
+
+```powershell
+docker compose up -d --build ml-inference
+```
+
+Para voltar ao modo normal, remova a linha do `.env` e repita o comando.
+
+Cada período de 2,5 minutos é avaliado como um período de 5 minutos **com a mesma água**: o restante do tempo conta como sem vazão. Um uso que começa e termina dentro do período recebe exatamente o resultado do modo normal, qualquer que seja a força da água. O modelo não é retreinado nem alterado. A Telemetria mostra o aviso "Modo demonstração" e a hora do próximo resultado. Medidores com intervalo de 5 minutos ou mais não mudam.
+
+Roteiro de cerca de 7,5 minutos:
+
+| Período (2,5 min) | Ação | Água no período | Resultado esperado |
+| --- | --- | --- | --- |
+| 1 | Torneira bem aberta por 30 a 60 s | 2 L ou mais | Normal |
+| 2 | Fio fraco por 30 a 60 s | 0,3 a 1 L | Possível anomalia |
+| 3 | Fio fraco de novo | 0,3 a 1 L | Possível anomalia e aviso em **Alertas** |
+
+Cuidados:
+
+- Comece cada uso logo depois da virada do período e termine antes da próxima. Um uso que atravessa a virada se divide entre dois períodos e pode mudar o resultado.
+- Faça um uso por período. No modo normal, dois usos próximos poderiam cair no mesmo período de 5 minutos e ser somados.
+- Até cerca de 0,2 L no período, o modelo responde "Normal": o treinamento não teve vazamentos tão pequenos. Entre 0,3 e 1 L, responde "Possível anomalia". Jatos curtos com a torneira aberta (10 a 20 s) também caem nessa faixa.
+- Um fluxo contínuo de 0,3 a 0,5 L/min durante o período inteiro dá "Possível anomalia" no quiosque e "Normal" no modo normal. Fora desse caso, os resultados coincidem.
+
 ## 6. Executar o DAG do Airflow
 
 Abra [http://localhost:8080](http://localhost:8080), habilite `aquaflow_demo_telemetry_pipeline` e dispare uma execução. A última tarefa treina com as features, rótulos e metadados gerados pelas tarefas anteriores. O candidato e o relatório ficam em `data/ml/airflow/<execução>/training/` e o MLflow registra o experimento. O DAG guarda o candidato para avaliação. O modelo usado pelo painel é gerenciado pelo fluxo de retreinamento da aplicação.

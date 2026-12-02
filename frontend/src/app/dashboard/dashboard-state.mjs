@@ -63,15 +63,39 @@ export function interpolateCurveAtX(points, x) {
   return points.find((point) => point.x === x)?.y ?? null;
 }
 
-const ANALYSIS_WINDOW_MS = 5 * 60_000;
+export const DEFAULT_ANALYSIS_WINDOW_SECONDS = 300;
 
 /**
- * High-frequency meters are analyzed in five-minute windows aligned to the clock.
+ * High-frequency meters are analyzed in windows aligned to the clock
+ * (five minutes, or shorter in kiosk mode).
  * @param {number} now
+ * @param {number} [windowSeconds]
  * @returns {number}
  */
-export function nextAnalysisAt(now) {
-  return (Math.floor(now / ANALYSIS_WINDOW_MS) + 1) * ANALYSIS_WINDOW_MS;
+export function nextAnalysisAt(now, windowSeconds = DEFAULT_ANALYSIS_WINDOW_SECONDS) {
+  const windowMs = windowSeconds * 1000;
+  return (Math.floor(now / windowMs) + 1) * windowMs;
+}
+
+/**
+ * The analysis records its window length; results without it use the regular five minutes.
+ * @param {{ explanation?: { analysis_window_seconds?: unknown } }[] | null} analyses
+ * @returns {number}
+ */
+export function analysisWindowSeconds(analyses) {
+  const recorded = analyses?.find(
+    (analysis) => typeof analysis.explanation?.analysis_window_seconds === "number",
+  )?.explanation?.analysis_window_seconds;
+  return typeof recorded === "number" ? recorded : DEFAULT_ANALYSIS_WINDOW_SECONDS;
+}
+
+/**
+ * @param {number} seconds
+ * @returns {string}
+ */
+export function describeWindow(seconds) {
+  const minutes = (seconds / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  return `${minutes} ${seconds === 60 ? "minuto" : "minutos"}`;
 }
 
 /**
@@ -101,7 +125,7 @@ export function describeReadingAnalysis(analyses, readingId, grouped) {
  */
 export function explainSkippedAnalysis(reason) {
   if (reason.startsWith("Cobertura insuficiente"))
-    return "Ainda não havia leituras suficientes para cobrir os 5 minutos.";
+    return "Ainda não havia leituras suficientes para cobrir o período inteiro.";
   if (reason.startsWith("Lacuna"))
     return "Faltaram leituras no meio do período. Confira a energia e o Wi-Fi do medidor.";
   if (reason.startsWith("O contador de volume diminuiu"))
