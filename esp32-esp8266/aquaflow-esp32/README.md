@@ -30,7 +30,7 @@ O [ensaio com ESP32 e YF-S201](../../docs/validacao-integracao.md#esp32-físico-
 ## Pre-requisitos
 
 - [PlatformIO](https://platformio.org/) (extensao do VS Code ou `pip install platformio`).
-- Placa ESP32-WROOM-32 e um sensor de vazao por pulso (ex.: YF-S201/YF-S401) no GPIO 27 por padrão, definido em `include/config.h`. A ligação do YF-S201 está no [diagrama eletrônico](../../schematics/README.md).
+- Placa ESP32-WROOM-32 com 4 MB de flash e um sensor de vazao por pulso (ex.: YF-S201/YF-S401) no GPIO 27 por padrão, definido em `include/config.h`. A ligação do YF-S201 está no [diagrama eletrônico](../../schematics/README.md).
 - Um dispositivo ja cadastrado via `POST /api/v1/devices` na API do AquaFlow, com a chave anotada (ela so e exibida uma vez).
   Cadastre `expected_interval_seconds: 5` para o intervalo padrão do firmware. O worker de ML usa essa configuração para agregar as leituras em janelas de cinco minutos.
 - O broker MQTT acessivel na rede. No prototipo local, suba o Compose e exponha a porta
@@ -60,6 +60,8 @@ simbolos `esp_mqtt5_*` nao existem na biblioteca pre-compilada do core Arduino p
 > sao incrementais. O layout de build (`CMakeLists.txt` na raiz e em `src/`,
 > `sdkconfig.defaults`) e exigido por esse modo; os `sdkconfig.<env>` gerados sao ignorados
 > pelo git, mas o `sdkconfig.defaults` e versionado.
+> Se um build antigo gerou `sdkconfig.esp32dev` com 2 MB, renomeie esse arquivo local
+> para fazer backup e compile para regerar a configuração de 4 MB.
 
 ```powershell
 cd esp32-esp8266/aquaflow-esp32

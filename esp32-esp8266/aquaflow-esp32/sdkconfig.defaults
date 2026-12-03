@@ -21,5 +21,6 @@ CONFIG_FREERTOS_HZ=1000
 # tabela customizada (factory ~3 MB, sem OTA; ver partitions.csv), adequada a
 # ESP32-WROOM-32 de 4 MB. O mesmo CSV e apontado por board_build.partitions no
 # platformio.ini, cobrindo tanto o build do IDF quanto o checkprogsize do PlatformIO.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
