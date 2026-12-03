@@ -10,6 +10,10 @@ A execução padrão do DAG, sem CSV informado, também concluiu. Os 18 testes d
 
 O ensaio de integração usou dados simulados. As pendências físicas descritas no estado do projeto continuam aplicáveis.
 
+## Validação de Sistemas Embarcados (03/12/2026)
+
+Com o Compose dual-stack, um publicador simulado conectou-se ao IPv6 literal atribuído ao broker. O teste MQTT validou a publicação e a leitura persistida uma única vez, consultada pela API. A configuração e o comando de reprodução estão no [contrato MQTT](contrato-mqtt.md#demonstração-com-ipv6). Esse teste usou o simulador. O ensaio físico registrado abaixo usou IPv4.
+
 ## Histórico anterior
 
 Execução de 20/11/2026 sobre o commit `0fae51e`. O ambiente principal usou o projeto Compose
