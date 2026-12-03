@@ -3723,20 +3723,24 @@ details[open] > .telemetry-row .telemetry-disclosure-action > :last-child {
 }
 
 .classified-consumption-ring {
+  position: relative;
   width: min(230px, 100%);
   aspect-ratio: 1;
-  border-radius: 50%;
-  padding: 18px;
   display: grid;
+  place-items: center;
+}
+
+.classified-consumption-ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .classified-consumption-ring > div {
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-direction: column;
-  border-radius: 50%;
-  background: var(--surface);
 }
 
 .classified-consumption-ring strong {
