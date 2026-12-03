@@ -8,7 +8,7 @@ Este guia explica como iniciar o protótipo, observar o que cada processo está 
 - Memória suficiente para PostgreSQL, frontend, API, treinamento e Airflow. A primeira inicialização pode levar mais tempo porque imagens e artefatos de ML ainda precisam ser preparados.
 - Portas locais `3000`, `5000`, `5432`, `8000`, `8080` e `1883` disponíveis. O ESP32 acessa o broker MQTT pela porta `1883` no IP local do computador.
 
-Na raiz do repositório, copie `.env.example` para `.env` se o arquivo ainda não existir. O Compose exige `DEMO_USER_PASSWORD`. As credenciais de exemplo são para desenvolvimento local.
+Na raiz do repositório, use os padrões locais do Compose ou copie `.env.example` para `.env` para personalizar a configuração. As credenciais de exemplo são para desenvolvimento local.
 
 ## 2. Subir a aplicação
 

@@ -77,10 +77,9 @@ Essas funções mostram o funcionamento integrado do protótipo. O ensaio físic
 - Porta `1883` disponível para o broker MQTT local.
 - Memória suficiente para a aplicação, o Airflow e o treinamento inicial. A geração do modelo pode levar alguns minutos.
 
-Na raiz do repositório, copie `.env.example` para `.env` se o arquivo ainda não existir (o Compose exige `DEMO_USER_PASSWORD`) e inicie a solução completa:
+Na raiz do repositório, inicie a solução completa com os padrões locais. O arquivo `.env` é opcional.
 
 ```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up --build
 ```
 
@@ -104,7 +103,7 @@ Senha: admin123
 Propriedade: Casa da Administração
 ```
 
-Para mudar o e-mail ou a senha, edite o `.env` e altere `DEMO_USER_EMAIL` e `DEMO_USER_PASSWORD` antes de iniciar. Os valores padrão são destinados apenas à máquina local.
+Para trocar a senha da conta demo, copie `.env.example` para `.env` se necessário, defina `DEMO_USER_PASSWORD` e execute `docker compose up -d api`. A API aplica o valor à conta de demonstração local existente. Para definir outro e-mail na primeira configuração, use `DEMO_USER_EMAIL`. Essas credenciais são destinadas ao ambiente de desenvolvimento local.
 
 ### O que você verá
 

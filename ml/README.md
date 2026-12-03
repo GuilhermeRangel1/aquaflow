@@ -8,7 +8,7 @@ O [relatório SBC](../reports/aquaflow-sbc.pdf) registra a avaliação de refer�
 
 ## Gerar dados simulados
 
-Execute os comandos do Compose na raiz do repositório. Antes da primeira execução, [configure o arquivo de ambiente](../README.md#início-rápido), pois o Compose exige `DEMO_USER_PASSWORD`.
+Execute os comandos do Compose na raiz do repositório. O Compose inicia com os padrões locais. Para personalizar a conta demo ou outros parâmetros, veja a [configuração do ambiente](../README.md#início-rápido).
 
 ```powershell
 docker compose run --build --rm ml-data-generator

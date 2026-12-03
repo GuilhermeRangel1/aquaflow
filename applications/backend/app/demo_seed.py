@@ -14,7 +14,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
-from app.core.security import hash_device_key, hash_password
+from app.core.security import hash_device_key, hash_password, verify_password
 from app.db.models import Alert, AnomalyEvent, Device, MLInference, Property, TelemetryReading, User
 from app.db.session import create_session_factory
 from app.services.audit import add_audit_entry
@@ -40,6 +40,7 @@ async def seed_demo_data(
     email: str | None = None,
     dataset_path: Path,
     cleanup_legacy: bool = False,
+    sync_admin_password: bool = False,
 ) -> bool:
     """Populate the demo history; legacy fixtures are only migrated/removed on request."""
     configured_email = email or ADMIN_EMAIL
@@ -77,6 +78,32 @@ async def seed_demo_data(
             )
             session.add(user)
             await session.flush()
+
+        if (
+            sync_admin_password
+            and not created
+            and configured_email == ADMIN_EMAIL
+            and not verify_password(password, user.password_hash)
+        ):
+            demo_device_id = await session.scalar(
+                select(Device.id)
+                .join(Property, Device.property_id == Property.id)
+                .where(
+                    Property.owner_id == user.id,
+                    Device.serial_number.in_(("AF-DEMO-PRINCIPAL-001", "AF-DEMO-HIBRIDO-001")),
+                )
+                .limit(1)
+            )
+            if demo_device_id is not None:
+                user.password_hash = hash_password(password)
+                add_audit_entry(
+                    session,
+                    actor_id=user.id,
+                    action="user.demo_password_updated",
+                    resource_type="user",
+                    resource_id=user.id,
+                    metadata={"source": "local_demo_configuration"},
+                )
 
         if user.name == "Conta de demonstração":
             user.name = "Administração"
@@ -335,6 +362,7 @@ async def main() -> None:
             email=settings.demo_user_email or ADMIN_EMAIL,
             dataset_path=settings.demo_dataset_path,
             cleanup_legacy=settings.demo_cleanup_legacy,
+            sync_admin_password=settings.environment == "local",
         )
         if created:
             print("Histórico de demonstração preparado.")
