@@ -9,7 +9,7 @@ flowchart LR
     Browser[Pessoa usuária] --> Web[Frontend Next.js]
     Web -->|HTTP autenticado| API[API FastAPI]
     Device[Cliente HTTP ou simulador] -->|HTTP + chave do medidor| API
-    Publisher[Publicador de teste] -->|MQTT v5| Broker[Mosquitto]
+    Publisher[ESP32 ou publicador de teste] -->|MQTT v5| Broker[Mosquitto]
     Broker --> Ingestor[Consumidor MQTT]
     Ingestor -->|HTTP + chave do medidor| API
     API --> DB[(PostgreSQL)]
@@ -25,6 +25,8 @@ flowchart LR
     DB --> API
     API --> Web
     Airflow[Airflow manual] -.->|orquestra preparo e treino de candidato| Pipeline
+    API -->|solicitação administrativa| Retrainer[Serviço de retreinamento]
+    Retrainer -->|candidato aprovado e referência ativa| Artifact
 ```
 
 O backend é um monólito modular: autenticação, propriedades, medidores, ingestão, consumo e alertas ficam na mesma API e no mesmo banco. MQTT, treinamento, inferência e interface são processos separados no Compose, mas não formam uma arquitetura de microsserviços de produção.
@@ -37,7 +39,7 @@ O backend é um monólito modular: autenticação, propriedades, medidores, inge
 - **Dados gerados para o primeiro ciclo:** geradores reproduzíveis permitem exercitar preparação, treinamento e interface sem aguardar hardware; em contrapartida, não sustentam alegações de desempenho no mundo real.
 - **Airflow manual e treinamento no Compose:** o DAG encadeia geração, análise, preparação e treino de um candidato no MLflow. O serviço de treinamento do Compose fornece o artefato de inicialização do worker.
 
-Os valores usados por essas decisões e os resultados de referência do classificador estão em [Métricas e parâmetros](metricas-e-parametros.md) e [Relatório SBC](../reports/aquaflow-sbc.pdf).
+Os valores usados por essas decisões e os resultados de referência do classificador estão em [Métricas e parâmetros](metricas-e-parametros.md) e [Relatório SBC](../reports/Projeto_Embarcados_Grupo14.pdf).
 
 ## Caminho de uma leitura
 
@@ -70,7 +72,7 @@ No Compose local, o broker publica na porta 1883 para receber telemetria do ESP3
 
 O sistema preserva as leituras brutas e calcula consumo apenas entre leituras compatíveis. O volume acumulado pode ser convertido em delta; vazão instantânea também pode alimentar as séries. Timezone, intervalos inválidos, resets e lacunas são tratados explicitamente. Um intervalo sem leitura não é contabilizado como consumo zero.
 
-Os detectores por regras produzem alertas explicáveis com período e evidências. Alertas podem ser reconhecidos, resolvidos ou marcados como falso positivo. As previsões de ML são armazenadas separadamente; uma previsão positiva também pode abrir um alerta experimental tratável. A inferência não substitui nem desativa as regras.
+Os detectores por regras produzem alertas explicáveis com período e evidências. Alertas podem ser reconhecidos, resolvidos ou marcados como falso positivo. As previsões de ML são armazenadas separadamente. Duas avaliações positivas consecutivas no mesmo medidor podem abrir um aviso experimental. As regras continuam ativas com ou sem o worker de ML.
 
 ## Preparação e treinamento de ML
 
@@ -94,6 +96,7 @@ O notebook [`ml/notebooks/01_ciclo_completo_de_ml_aquaflow.ipynb`](../ml/noteboo
 | Serviço Compose | Papel |
 | --- | --- |
 | `db` | PostgreSQL para contas, propriedades, dispositivos, telemetria, alertas e inferências. |
+| `demo-data` | Gera a série calibrada usada para popular a conta demo. |
 | `api` | API FastAPI; aplica migrations e prepara a conta demonstrativa na inicialização. |
 | `frontend` | Interface Next.js servida em `http://localhost:3000`. |
 | `mqtt` | Broker Mosquitto da rede Compose. |
@@ -102,10 +105,11 @@ O notebook [`ml/notebooks/01_ciclo_completo_de_ml_aquaflow.ipynb`](../ml/noteboo
 | `ml-trainer` | Tarefa de geração, preparação e treinamento; encerra quando termina. |
 | `ml-inference` | Worker que avalia telemetria persistida após o artefato estar disponível. |
 | `ml-airflow` | Airflow standalone local para executar o DAG educacional manualmente em `http://localhost:8080`. |
+| `ml-retrainer` | Processa solicitações administrativas de treino e só ativa candidatos aprovados. |
 | `ml-data-generator` | Ferramentas sob demanda, não serviços permanentes da demonstração. |
 
 O comando principal é `docker compose up --build`. O banco, o estado do broker, o estado do Airflow, os dados de ML e os experimentos MLflow persistem em volumes ou diretórios locais. `docker compose down` encerra os serviços sem apagar esses dados. `docker compose down --volumes` apaga também os volumes nomeados, inclusive o banco local.
 
 ## Limites do ambiente
 
-As portas do dashboard e da API são publicadas pelo Compose para desenvolvimento local. Airflow e MLflow ficam vinculados ao loopback; o broker não publica porta no host. Mesmo assim, a configuração inteira é local e usa credenciais de desenvolvimento. Não exponha o Compose à internet nem trate as credenciais demonstrativas como credenciais de produção. Consulte [Estado atual e limitações](estado-do-projeto.md) e [guia de execução](demonstracao.md).
+A API, o Airflow e o MLflow ficam vinculados ao loopback. O dashboard, o PostgreSQL e o broker MQTT publicam portas no host sem restrição ao loopback. O ESP32 usa a porta 1883 pela rede local. Mesmo assim, a configuração inteira é local e usa credenciais de desenvolvimento. Não exponha o Compose à internet nem trate as credenciais demonstrativas como credenciais de produção. Consulte [Estado atual e limitações](estado-do-projeto.md) e [guia de execução](demonstracao.md).

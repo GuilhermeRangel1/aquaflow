@@ -1,18 +1,18 @@
 # Glossário do AquaFlow
 
-- **Protótipo:** versão integrada para demonstração e avaliação acadêmica. Não implica validação em hardware real nem prontidão de produção.
+- **Protótipo:** versão integrada para demonstração e avaliação acadêmica. Há um [ensaio de integração com hardware](validacao-integracao.md#esp32-físico-24112026) e pendências de calibração e validação residencial.
 - **Dado mockado/sintético:** registro gerado por código para reproduzir cenários controlados. Não foi medido em uma residência nem deve ser apresentado como evidência de vazamento real.
 - **Leitura válida:** amostra de telemetria que passou pelas validações do pipeline.
 - **Observação preparada:** leitura válida com uma leitura válida anterior, permitindo calcular o delta do volume acumulado e a duração do intervalo.
-- **Feature:** variável usada como entrada do modelo. No experimento atual, deriva de vazão, volume, intervalo e horário local; identificadores e rótulos ficam de fora.
+- **Feature:** variável usada como entrada do modelo. Os estimadores atuais usam vazão, variação do volume e duração. A preparação também calcula atributos de calendário, excluídos pelo pipeline do modelo.
 - **Rótulo simulado:** classe atribuída pelo gerador para indicar qual cenário ele construiu. Não é um diagnóstico de campo.
 - **Partição temporal:** divisão cronológica entre treino, validação e teste, para avaliar em períodos posteriores aos usados no ajuste.
 - **Perfil deslocado/de estresse:** séries sintéticas com rotinas, ruídos ou intensidades diferentes das da série principal. Servem para investigar sensibilidade dentro do simulador.
 - **Anomalia simulada:** rótulo produzido pelo gerador para identificar um cenário construído. Não confirma vazamento nem representa um rótulo obtido em campo.
-- **Inferência:** previsão de um modelo sobre uma leitura válida, acompanhada da probabilidade estimada e da versão do modelo.
-- **Alerta do modelo:** alerta experimental criado quando uma inferência positiva indica comportamento que merece verificação; é independente dos alertas gerados por regras.
+- **Inferência:** previsão do modelo para uma leitura ou janela válida, conforme a cadência do medidor. O resultado registra a probabilidade estimada e a versão do modelo.
+- **Alerta do modelo:** aviso experimental que pode ser criado após duas avaliações consecutivas sinalizadas no mesmo medidor. As regras geram seus próprios alertas.
 - **Alerta por regras:** alerta produzido por condições determinísticas e explicáveis sobre leituras e janelas observadas. Continua ativo mesmo quando o worker de ML está indisponível.
-- **Airflow:** ferramenta que, nesta demonstração, orquestra manualmente geração, análise e preparação de dados. O DAG atual não inicia o treinamento.
+- **Airflow:** ferramenta que, nesta demonstração, orquestra geração, análise, preparação e treinamento em um DAG acionado manualmente. O DAG gera um candidato separado do modelo ativo.
 - **MLflow:** interface e armazenamento local de parâmetros, métricas e artefatos dos experimentos de treinamento.
 - **Average precision (AP):** resumo da curva precisão-recall; no experimento, é o critério principal de comparação e seleção dos candidatos.
 - **Precisão:** proporção das previsões positivas que correspondem a rótulos positivos no conjunto avaliado.

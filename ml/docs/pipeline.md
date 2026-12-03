@@ -1,6 +1,6 @@
 # Pipeline de preparação, treinamento e inferência
 
-O pipeline de ML do AquaFlow é um experimento reproduzível sobre uma série doméstica simulada com vazões calibradas em bancada. Ele existe para demonstrar geração, validação, preparação, comparação temporal, registro e inferência antes de haver telemetria de hardware. Os rótulos foram criados pelo simulador; não são observações de vazamentos reais.
+O pipeline de ML do AquaFlow é um experimento reproduzível sobre uma série doméstica simulada com vazões calibradas em bancada. O treino usa a série calibrada. Na aplicação, o mesmo worker pode avaliar telemetria simulada ou recebida do ESP32. Os rótulos foram criados pelo simulador; não são observações de vazamentos reais.
 
 ## Dois caminhos de preparação
 
@@ -21,7 +21,7 @@ O Compose inicia o worker com seu próprio artefato. O DAG treina com as tabelas
 4. **Treino e seleção:** `ml/train_model.py` usa uma divisão cronológica local de oito dias de treino, quatro de validação e quatro de teste. A busca de hiperparâmetros usa validação cruzada temporal somente dentro do bloco de treino.
 5. **Avaliação:** compara baseline de prevalência, KNN, Árvore de Decisão e Random Forest. A seleção usa average precision na validação temporal e num perfil simulado com rotina alterada. O perfil de estresse fica reservado para avaliar o modelo escolhido depois da seleção.
 6. **Registro:** métricas, parâmetros e artefatos são registrados no MLflow e em arquivos locais para o notebook e o worker.
-7. **Inferência:** o worker do Compose processa leituras persistidas que tenham dados suficientes para calcular as features. Registra probabilidade, hash do modelo e sinais considerados; uma previsão positiva pode criar um alerta experimental.
+7. **Inferência:** o worker do Compose processa leituras persistidas que tenham dados suficientes para calcular as features. Registra probabilidade, hash do modelo e sinais considerados. Duas avaliações consecutivas sinalizadas podem gerar um aviso experimental.
 
 ## Tabelas preparadas
 
@@ -74,10 +74,10 @@ O notebook [`ml/notebooks/01_ciclo_completo_de_ml_aquaflow.ipynb`](../notebooks/
 
 No Compose padrão, `ml-inference` é iniciado depois da conclusão bem-sucedida do trainer. Ele consulta leituras do PostgreSQL e persiste resultados pela infraestrutura do backend. Uma leitura sem histórico/predecessor compatível, com lacuna longa ou fuso inválido pode ficar como insuficiente para inferência; isso não deve ser interpretado como previsão normal.
 
-Previsões positivas podem abrir alertas experimentais tratáveis; previsões normais permanecem registradas sem alerta. O serviço de regras continua ativo independentemente do worker. As explicações de sinais são estimativas de sensibilidade, não atribuições causais. O hash valida a identidade do artefato, não sua validade no mundo real.
+O worker agrupa previsões positivas consecutivas do mesmo medidor em avisos tratáveis. Uma previsão isolada fica na telemetria. Veja a [política de janelas e avisos](../../docs/metricas-e-parametros.md#regras-de-monitoramento). O serviço de regras continua ativo independentemente do worker. As explicações de sinais são estimativas de sensibilidade, não atribuições causais. O hash valida a identidade do artefato, não sua validade no mundo real.
 
 ## Limites operacionais
 
 O Airflow roda no modo `standalone`, com SQLite persistido e autenticação local desativada. Sua porta é vinculada ao loopback. O MLflow também é local. Essas opções são adequadas para a demonstração, não para uma implantação compartilhada ou de produção. Consulte [Estado atual do projeto](../../docs/estado-do-projeto.md) antes de interpretar o alcance do experimento.
 
-As métricas, parâmetros selecionados e limitações da avaliação de referência estão no [relatório SBC](../../reports/aquaflow-sbc.pdf). Consulte também [Métricas e parâmetros](../../docs/metricas-e-parametros.md) para os padrões e limiares que afetam a ingestão, as regras e o dashboard.
+As métricas, parâmetros selecionados e limitações da avaliação de referência estão no [relatório SBC](../../reports/Projeto_Embarcados_Grupo14.pdf). Consulte também [Métricas e parâmetros](../../docs/metricas-e-parametros.md) para os padrões e limiares que afetam a ingestão, as regras e o dashboard.

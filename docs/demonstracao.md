@@ -46,9 +46,9 @@ Propriedade: Casa da Administração
 
 ## 3. O que aparece na conta demo
 
-Selecione **Casa da Administração** para abrir o **Medidor principal**. O histórico usa as mesmas vazões e volumes da série de treino, com as datas deslocadas para o período da instalação. Na atualização, a API remove os medidores e alertas identificados como exemplos legados. Telemetria de dispositivos físicos é preservada. Para mostrar o ESP32 ao vivo, cadastre um medidor físico separado na propriedade de demonstração com intervalo esperado de 5 segundos.
+Selecione **Casa da Administração** para abrir o **Medidor principal**. O histórico usa as mesmas vazões e volumes da série de treino, com as datas deslocadas para o período da instalação. A atualização preserva a telemetria dos dispositivos físicos. A limpeza opcional de exemplos legados está desativada no Compose padrão. Para mostrar o ESP32 ao vivo, cadastre um medidor físico separado na propriedade de demonstração com intervalo esperado de 5 segundos.
 
-Os registros exibidos nessa propriedade são dados de demonstração, não mensagens transmitidas por um medidor físico. As regras e o worker geram alertas a partir das leituras e janelas avaliadas. As previsões do modelo são experimentais e aparecem separadas dos detectores por regras.
+O histórico do Medidor principal é gerado para a demonstração. Um medidor físico cadastrado separadamente aparece na mesma propriedade com suas próprias leituras. As regras e o worker geram alertas a partir das leituras e janelas avaliadas. As previsões do modelo são experimentais e aparecem separadas dos detectores por regras.
 
 | Tela | O que conferir |
 | --- | --- |
@@ -82,9 +82,9 @@ O dashboard pode indicar que a análise do modelo ainda está indisponível dura
 4. Mantenha a coleta até fechar uma janela válida de cinco minutos com uma leitura anterior disponível como referência. Consulte `GET /api/v1/properties/{property_id}/ml-inferences` com autenticação e compare os identificadores das leituras com os resultados. Confira a mesma inferência em **Telemetria e inferências** e o resultado simplificado no detalhe do medidor.
 5. Apresente a diferença entre o desempenho no teste padrão e no perfil de estresse. Se usar um publicador de teste, identifique essa etapa como simulação.
 
-Os parâmetros e limites atuais estão em [Métricas e parâmetros](metricas-e-parametros.md); os resultados avaliados estão no [Relatório SBC](../reports/aquaflow-sbc.pdf).
+Os parâmetros e limites atuais estão em [Métricas e parâmetros](metricas-e-parametros.md); os resultados avaliados estão no [Relatório SBC](../reports/Projeto_Embarcados_Grupo14.pdf).
 
-As evidências da execução integrada de 20/11/2026 estão em [Validação da integração](validacao-integracao.md).
+O [histórico de validação](validacao-integracao.md) reúne a execução com simulador e o [ensaio com sensor físico](validacao-integracao.md#esp32-físico-24112026).
 
 Para abrir o notebook de exploração e gráficos, configure as dependências em [ml/README.md](../ml/README.md#notebook-de-exploração-e-avaliação-visual). A primeira parte gera e prepara sua própria série calibrada; a seção de avaliação precisa dos artefatos de treinamento acima.
 

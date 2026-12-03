@@ -6,7 +6,7 @@ O contrato e o broker fazem parte do protótipo local e podem ser demonstrados c
 
 ## Broker local
 
-- O Compose inicia Mosquitto 2 na rede interna, na porta 1883. A porta não é publicada no host.
+- O Compose inicia Mosquitto 2 na porta 1883 e publica essa porta no host para o ESP32 usar o IPv4 do computador na rede local.
 - Conexões anônimas são recusadas. O usuário `aquaflow-publisher` pode publicar nos tópicos de telemetria; `aquaflow-ingestor` só pode lê-los.
 - As senhas locais vêm de `MQTT_PUBLISH_PASSWORD` e `MQTT_INGEST_PASSWORD`. Os padrões do Compose servem apenas para desenvolvimento; defina valores próprios em variáveis de ambiente.
 - O broker persiste sessões e mensagens pendentes no volume `aquaflow-mqtt`.
@@ -25,7 +25,7 @@ O contrato e o broker fazem parte do protótipo local e podem ser demonstrados c
 
 O campo `device_serial` do JSON deve corresponder ao serial do tópico. O corpo contém `event_id`, `recorded_at` com fuso e pelo menos `cumulative_volume_liters` ou `flow_rate_liters_minute`. As unidades são litros e litros por minuto. Metadados opcionais: `battery_percent`, `signal_dbm` e `firmware_version`. O corpo não contém a chave.
 
-Reenvie o mesmo `event_id` e conteúdo em caso de dúvida sobre a entrega. O consumidor confirma uma mensagem QoS 1 após a API responder `202`; `accepted` e `duplicate` são ambos sucessos. Mensagens inválidas e erros HTTP 4xx são descartados com registro do motivo sem payload ou credencial. Falhas de rede ou HTTP 5xx deixam a mensagem sem confirmação para nova tentativa. A restrição única de `device_id` e `event_id` no banco evita duplicidade.
+Reenvie o mesmo `event_id` e conteúdo em caso de dúvida sobre a entrega. O PUBACK que o firmware recebe confirma o recebimento no broker. Na etapa seguinte, o consumidor confirma ao broker a mensagem após a API responder `202` com `accepted` ou `duplicate`. Mensagens inválidas e erros HTTP 4xx são confirmados e descartados, com registro do motivo sem payload ou credencial. Falhas de rede ou HTTP 5xx deixam a mensagem sem confirmação para nova tentativa. A restrição única de `device_id` e `event_id` no banco evita duplicidade.
 
 ## Ensaio e teste de integração
 
@@ -40,4 +40,4 @@ O teste cria um medidor no banco isolado, publica e reenvia o mesmo evento, cons
 
 ## Limites atuais
 
-O broker local usa credenciais de desenvolvimento compartilhadas para a função de publicação e TCP sem TLS, protegido pela rede interna do Compose. Para conectar ESP32 por outra rede, configurar TLS e credenciais de publicação por dispositivo, com ACL específica por tópico. A chave individual da API continua necessária em cada publicação.
+O broker local usa credenciais de desenvolvimento compartilhadas para a função de publicação e TCP sem TLS na porta publicada no host. Para conectar ESP32 por outra rede, configurar TLS e credenciais de publicação por dispositivo, com ACL específica por tópico. A chave individual da API continua necessária em cada publicação.

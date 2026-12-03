@@ -46,7 +46,7 @@ Com o token de usuário, a API oferece `GET /api/v1/devices/{device_id}/health` 
 
 ## Testar o caminho sem firmware
 
-O exemplo abaixo usa PowerShell e o endpoint real da API. Troque o IPv4, o número de série e a chave pelos dados do medidor que você acabou de provisionar:
+O exemplo abaixo usa PowerShell e o endpoint real da API. No host do Compose, mantenha o endereço local e substitua o número de série e a chave pelos dados do medidor provisionado.
 
 ```powershell
 $api = "http://localhost:8000"
@@ -92,7 +92,7 @@ Depois, atualize **Medidores** para conferir a última comunicação e **Visão 
 - `422 timestamp_too_far_in_future`: sincronize o relógio do ESP32.
 - `422 reading_outside_accepted_window`: timestamp mais antigo que a janela de ingestão.
 - Sem resposta/conexão recusada: confirme o IPv4 da máquina, a porta `8000`, a rede Wi-Fi e o firewall.
-- A placa parou de enviar com a luz acesa: na versão 0.1.0, uma queda de Wi-Fi podia deixar a placa esperando a rede para sempre (ocorreu em 01/12/2026, quando o envio parou às 08:59:25 e não voltou). A versão 0.2.0 reinicia a placa sozinha após 30 s sem Wi-Fi ou 2 minutos sem leitura confirmada pelo broker. Na 0.1.0, aperte o botão EN/RST.
+- A placa parou de enviar com a luz acesa: na versão 0.1.0, uma queda de Wi-Fi podia deixar a placa esperando a rede para sempre (ocorreu em 01/12/2026, quando o envio parou às 08:59:25 e não voltou). A versão 0.2.0 reinicia a placa sozinha após 30 s sem Wi-Fi, 30 s sem sincronização pelo NTP ou 2 minutos sem leitura confirmada pelo broker. Na 0.1.0, aperte o botão EN/RST.
 
 Se precisar invalidar uma chave, use a rota de rotação descrita acima. Ao retirar um medidor pela interface, a ingestão é desativada e o histórico de leituras e alertas permanece preservado.
 

@@ -21,7 +21,7 @@ O protótipo pode ser demonstrado com o histórico carregado pelo Compose ou com
 
 [Ideação e definição do problema](https://sites.google.com/cesar.school/projetos6-gp14/sr1/defini%C3%A7%C3%A3o-do-problema)
 
-[Protótipo no Figma](https://www.figma.com/design/Qd38nnUgejHw74QV5gCYAb?node-id=2-75) · [Relatório SBC](reports/aquaflow-sbc.pdf)
+[Protótipo no Figma](https://www.figma.com/design/Qd38nnUgejHw74QV5gCYAb?node-id=2-75) · [Relatório SBC](reports/Projeto_Embarcados_Grupo14.pdf)
 
 | Guia | O que você encontra |
 | --- | --- |
@@ -30,7 +30,8 @@ O protótipo pode ser demonstrado com o histórico carregado pelo Compose ou com
 | [Estado atual](docs/estado-do-projeto.md) | O que está implementado, o que é experimental e o que falta validar. |
 | [Métricas e parâmetros](docs/metricas-e-parametros.md) | Limites, valores padrão e métricas usados no projeto. |
 | [Avaliação do dataset calibrado](#resultado-de-referência) | Resultado atual e limites da avaliação. |
-| [Relatório SBC](reports/aquaflow-sbc.pdf) | Avaliação documentada do experimento com dados simulados calibrados em bancada. |
+| [Relatório SBC](reports/Projeto_Embarcados_Grupo14.pdf) | Protótipo físico, ensaio de integração e avaliação com dados simulados calibrados em bancada. |
+| [Glossário](docs/glossary.md) | Termos de telemetria, alertas e avaliação de modelos. |
 | [Dados e modelos](ml/README.md) | Série calibrada, pipeline, notebook, treinamento e inferência. |
 | [Contrato MQTT](docs/contrato-mqtt.md) | Tópicos, autenticação e payload aceito pelo broker local. |
 | [Especificação](especificacao-monitoramento-consumo-agua.md) | Requisitos e contratos de referência do produto e da API. |
@@ -65,7 +66,7 @@ Esse desenho representa a integração de desenvolvimento local. O detalhe dos s
 - Experimento de classificação binária, execução de inferência integrada e alertas experimentais separados dos alertas por regras.
 - Pipeline reprodutível com geração, análise e preparação dos dados, comparação de modelos, registro no MLflow e dashboard.
 
-Essas funções mostram o funcionamento integrado do protótipo. Elas não comprovam medição física, desempenho de ML em residências nem prontidão para produção.
+Essas funções mostram o funcionamento integrado do protótipo. O ensaio físico verificou a chegada das leituras à interface e à inferência. A precisão da medição com água e o desempenho de ML em residências ainda precisam de validação.
 
 ## Início rápido
 
@@ -93,7 +94,7 @@ Na primeira execução, o Compose inicia PostgreSQL, API, dashboard, broker MQTT
 | Experimentos MLflow | [http://localhost:5000](http://localhost:5000) |
 | Interface Airflow | [http://localhost:8080](http://localhost:8080) |
 
-O acesso ao Airflow e ao MLflow é local. O ESP32 acessa o broker pela porta `1883` no IP do computador que executa o Compose, na mesma rede. A API publica a porta `8000` apenas em `127.0.0.1`. Use essa configuração de desenvolvimento em uma rede local de confiança.
+O acesso ao Airflow e ao MLflow é local. O ESP32 acessa o broker pela porta `1883` no IP do computador que executa o Compose, na mesma rede. A API, o MLflow e o Airflow ficam no loopback. O Compose publica as portas do dashboard, do PostgreSQL e do MQTT sem restringi-las ao loopback. Use essa configuração de desenvolvimento em uma rede local de confiança.
 
 ### Conta local de Administração
 
@@ -107,7 +108,7 @@ Para mudar o e-mail ou a senha, edite o `.env` e altere `DEMO_USER_EMAIL` e `DEM
 
 ### O que você verá
 
-Na conta local de Administração, selecione **Casa da Administração** para ver o **Medidor principal**. O Compose carrega esse histórico no PostgreSQL na primeira execução. A série usa vazões calibradas por medições do sensor de bancada, com rotina e datas simuladas. O seed preserva a telemetria física e remove os medidores antigos identificados como exemplos, junto com seus alertas e leituras.
+Na conta local de Administração, selecione **Casa da Administração** para ver o **Medidor principal**. O Compose carrega esse histórico no PostgreSQL na primeira execução. A série usa vazões calibradas por medições do sensor de bancada, com rotina e datas simuladas. O seed preserva a telemetria física. A remoção de exemplos legados depende da opção explícita `DEMO_CLEANUP_LEGACY` da API, desativada no Compose padrão.
 
 ### Demonstrar com o ESP32
 
@@ -116,7 +117,7 @@ Na conta local de Administração, selecione **Casa da Administração** para ve
 3. Ligue a placa, passe água pelo sensor e acompanhe a próxima publicação em **Telemetria e inferências** ou no detalhe do medidor. A API salva as leituras no PostgreSQL automaticamente.
 4. Depois de uma janela completa de **cinco minutos** com dados suficientes, o worker avalia o consumo com o modelo já carregado. Se houver alerta experimental, ele aparece em **Alertas**.
 
-Em **Alertas**, a origem do aviso indica se ele veio de uma regra ou de uma análise experimental. Uma previsão positiva pode abrir um alerta experimental tratável; isso não muda os detectores por regras. Resultados insuficientes indicam que faltam dados válidos para calcular as features necessárias, e não que o modelo previu comportamento normal. Veja [como executar e demonstrar](docs/demonstracao.md) para os passos de MQTT, Airflow, logs e reinicialização.
+Em **Alertas**, a origem do aviso indica se ele veio de uma regra ou de uma análise experimental. Duas avaliações consecutivas sinalizadas no mesmo medidor podem abrir um aviso experimental. Uma sinalização isolada fica na telemetria. As regras determinísticas continuam ativas. Resultados insuficientes indicam que faltam dados válidos para calcular as features necessárias, e não que o modelo previu comportamento normal. Veja [como executar e demonstrar](docs/demonstracao.md) para os passos de MQTT, Airflow, logs e reinicialização.
 
 ## Telemetria, alertas e modelos
 
@@ -164,6 +165,7 @@ Para verificar a API:
 
 ```powershell
 cd backend
+python -m pip install -e ".[dev]"
 python -m pytest -q
 ruff check app tests migrations
 mypy app
@@ -188,12 +190,22 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test r
 
 Para o ambiente do notebook e os comandos completos do pipeline, consulte [Dados e modelos](ml/README.md). As verificações e as métricas de referência devem sempre ser interpretadas conforme seus dados e limitações.
 
+Para recompilar o relatório SBC com Tectonic, execute na raiz:
+
+```powershell
+Set-Location reports
+tectonic aquaflow-sbc.tex
+if ($LASTEXITCODE -eq 0) { Move-Item -LiteralPath aquaflow-sbc.pdf -Destination Projeto_Embarcados_Grupo14.pdf -Force }
+```
+
+O fonte usa o template e a bibliografia versionados em `reports/`. O PDF gerado fica em `reports/Projeto_Embarcados_Grupo14.pdf`.
+
 ## Limites e próximos passos
 
 - O firmware ESP32 publica por MQTT. Confira a calibração do sensor e a conexão da placa na rede usada na apresentação.
 - A ingestão MQTT foi exercitada com um publicador de teste e com o ESP32 físico na rede local. O ensaio físico usou sopro no sensor: falta calibrar o volume com água, e não há TLS para um dispositivo externo.
 - O histórico da demonstração e o treino partem da mesma série calibrada. A demonstração desloca as datas para perto do dia de instalação e preserva as lacunas e as medições da série.
-- O classificador foi avaliado somente com cenários artificiais. Dados reais precisarão de coleta, verificação de qualidade, decisão de rotulagem e teste temporal independente.
+- As métricas de desempenho do classificador vêm de cenários simulados. Dados reais precisarão de coleta, verificação de qualidade, decisão de rotulagem e teste temporal independente.
 - Airflow, MLflow, credenciais e serviços do Compose são configurados para apresentação local, não para produção.
 
 Veja [Estado atual do projeto](docs/estado-do-projeto.md) para as limitações e o [guia do firmware ESP32](firmware/aquaflow-esp32/README.md) para montagem e configuração.

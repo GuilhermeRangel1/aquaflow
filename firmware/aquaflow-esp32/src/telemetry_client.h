@@ -27,7 +27,7 @@ enum class SendResult {
     NetworkError, // Sem conexao ao broker ou sem PUBACK no prazo; candidato a fila local.
 };
 
-// Publica leituras no broker MQTT do AquaFlow (transporte exigido pelo projeto) e mantem
+// Publica leituras no broker MQTT do AquaFlow (transporte do protótipo local) e mantem
 // uma fila local limitada para leituras que falharam por rede (RF04 / secao 7.1 da
 // especificacao). O mesmo event_id e reenviado verbatim; o ingestor deduplica por
 // (device_id, event_id), entao a duplicacao possivel no QoS 1 e inofensiva.
