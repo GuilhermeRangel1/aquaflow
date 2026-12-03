@@ -39,7 +39,7 @@ O backend é um monólito modular: autenticação, propriedades, medidores, inge
 - **Dados gerados para o primeiro ciclo:** geradores reproduzíveis permitem exercitar preparação, treinamento e interface sem aguardar hardware; em contrapartida, não sustentam alegações de desempenho no mundo real.
 - **Airflow manual e treinamento no Compose:** o DAG encadeia geração, análise, preparação e treino de um candidato no MLflow. O serviço de treinamento do Compose fornece o artefato de inicialização do worker.
 
-Os valores usados por essas decisões e os resultados de referência do classificador estão em [Métricas e parâmetros](metricas-e-parametros.md) e [Relatório SBC](../reports/aquaflow-sbc.pdf).
+Os valores usados por essas decisões e os resultados de referência do classificador estão em [Métricas e parâmetros](metricas-e-parametros.md) e [Relatório SBC](Projeto_Embarcados_Grupo14.pdf).
 
 ## Caminho de uma leitura
 

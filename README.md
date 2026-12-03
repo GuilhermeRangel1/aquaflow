@@ -21,7 +21,7 @@ O protótipo pode ser demonstrado com o histórico carregado pelo Compose ou com
 
 [Ideação e definição do problema](https://sites.google.com/cesar.school/projetos6-gp14/sr1/defini%C3%A7%C3%A3o-do-problema)
 
-[Protótipo no Figma](https://www.figma.com/design/Qd38nnUgejHw74QV5gCYAb?node-id=2-75) · [Relatório SBC](reports/aquaflow-sbc.pdf)
+[Protótipo no Figma](https://www.figma.com/design/Qd38nnUgejHw74QV5gCYAb?node-id=2-75) · [Relatório SBC](docs/Projeto_Embarcados_Grupo14.pdf)
 
 | Guia | O que você encontra |
 | --- | --- |
@@ -30,7 +30,7 @@ O protótipo pode ser demonstrado com o histórico carregado pelo Compose ou com
 | [Estado atual](docs/estado-do-projeto.md) | O que está implementado, o que é experimental e o que falta validar. |
 | [Métricas e parâmetros](docs/metricas-e-parametros.md) | Limites, valores padrão e métricas usados no projeto. |
 | [Avaliação do dataset calibrado](#resultado-de-referência) | Resultado atual e limites da avaliação. |
-| [Relatório SBC](reports/aquaflow-sbc.pdf) | Protótipo físico, ensaio de integração e avaliação com dados simulados calibrados em bancada. |
+| [Relatório SBC](docs/Projeto_Embarcados_Grupo14.pdf) | Protótipo físico, ensaio de integração e avaliação com dados simulados calibrados em bancada. |
 | [Glossário](docs/glossary.md) | Termos de telemetria, alertas e avaliação de modelos. |
 | [Dados e modelos](ml/README.md) | Série calibrada, pipeline, notebook, treinamento e inferência. |
 | [Contrato MQTT](docs/contrato-mqtt.md) | Tópicos, autenticação e payload aceito pelo broker local. |
@@ -156,6 +156,13 @@ infrastructure/   Configuração local do broker MQTT
 docker-compose.yml
 ```
 
+### Caminhos da entrega de Sistemas Embarcados
+
+- [Relatório do Grupo 14](docs/Projeto_Embarcados_Grupo14.pdf)
+- [Aplicações](applications/), com API e dashboard
+- [Firmware ESP32 e instruções](esp32-esp8266/)
+- [Esquema eletrônico e arquivo Fritzing](schematics/)
+
 ### Caminhos da entrega de Aprendizado de Máquina
 
 A estrutura sugerida na disciplina corresponde aos seguintes caminhos no AquaFlow.
@@ -169,7 +176,7 @@ A estrutura sugerida na disciplina corresponde aos seguintes caminhos no AquaFlo
 | Orquestração | [DAG do Airflow](ml/airflow/dags/aquaflow_demo_pipeline.py) |
 | API de inferência e dashboard | [API](applications/backend/app/api/ml_inferences.py) e [dashboard](applications/frontend/src/app/dashboard/) |
 | Compose e MLflow | [Docker Compose](docker-compose.yml). O MLflow grava as execuções em `data/ml/mlflow-server/` ao rodar o ambiente local. |
-| Relatório | [PDF SBC](reports/aquaflow-sbc.pdf) |
+| Relatório | [PDF SBC](docs/Projeto_Embarcados_Grupo14.pdf) |
 
 ## Desenvolvimento e verificações
 
@@ -209,9 +216,10 @@ Para recompilar o relatório SBC com Tectonic, execute na raiz:
 ```powershell
 Set-Location reports
 tectonic aquaflow-sbc.tex
+if ($LASTEXITCODE -eq 0) { Move-Item -LiteralPath aquaflow-sbc.pdf -Destination ../docs/Projeto_Embarcados_Grupo14.pdf -Force }
 ```
 
-O fonte usa o template e a bibliografia versionados em `reports/`. O PDF gerado fica em `reports/aquaflow-sbc.pdf`.
+O fonte usa o template e a bibliografia versionados em `reports/`. O PDF gerado fica em `docs/Projeto_Embarcados_Grupo14.pdf`.
 
 ## Limites e próximos passos
 

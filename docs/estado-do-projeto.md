@@ -23,6 +23,6 @@ Para telemetria de alta frequência, a inferência exige uma janela válida de c
 ## Validação e próximos passos
 
 - O trajeto MQTT → API → PostgreSQL → inferência foi exercitado com simulador e com o ESP32 físico. Em 24/11/2026, o sensor acionado por sopro gerou leituras a cada cinco segundos e janelas classificadas como normal e como possível anomalia ([registro](validacao-integracao.md#esp32-físico-24112026)). O ensaio com água, a calibração volumétrica, o ensaio de reconexão e o aviso após duas janelas com o sensor físico continuam pendentes.
-- O relatório registra o hardware identificado no ensaio e na bancada. A lista completa de materiais e quantidades da maquete final ainda precisa ser confirmada pela equipe.
+- O relatório inclui o inventário e as quantidades informados pela equipe. A lista registra dois resistores para um divisor de tensão, enquanto o esquema versionado mostra ligação direta. A montagem com divisor ainda precisa ser conferida no circuito físico e no esquema.
 - O desempenho de ML foi medido em séries simuladas calibradas em bancada. Para inferir desempenho em residências, o modelo precisa de avaliação física independente. Veja a [execução de referência](validacao-integracao.md).
 - O Compose é destinado à demonstração local. Antes de qualquer uso em produção, revise segredos, autenticação dos serviços, isolamento de rede e TLS.

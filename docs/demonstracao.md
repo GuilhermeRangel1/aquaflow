@@ -82,7 +82,7 @@ O dashboard pode indicar que a análise do modelo ainda está indisponível dura
 4. Mantenha a coleta até fechar uma janela válida de cinco minutos com uma leitura anterior disponível como referência. Consulte `GET /api/v1/properties/{property_id}/ml-inferences` com autenticação e compare os identificadores das leituras com os resultados. Confira a mesma inferência em **Telemetria e inferências** e o resultado simplificado no detalhe do medidor.
 5. Apresente a diferença entre o desempenho no teste padrão e no perfil de estresse. Se usar um publicador de teste, identifique essa etapa como simulação.
 
-Os parâmetros e limites atuais estão em [Métricas e parâmetros](metricas-e-parametros.md); os resultados avaliados estão no [Relatório SBC](../reports/aquaflow-sbc.pdf).
+Os parâmetros e limites atuais estão em [Métricas e parâmetros](metricas-e-parametros.md); os resultados avaliados estão no [Relatório SBC](Projeto_Embarcados_Grupo14.pdf).
 
 O [histórico de validação](validacao-integracao.md) reúne a execução com simulador e o [ensaio com sensor físico](validacao-integracao.md#esp32-físico-24112026).
 

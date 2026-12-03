@@ -4,7 +4,7 @@ Esta pasta concentra o experimento de machine learning do AquaFlow: séries cali
 
 O Compose inicia o treinamento automaticamente quando não encontra os artefatos esperados e depois inicia o worker. Cada execução manual do DAG do Airflow gera, analisa e prepara os dados, treina um candidato e registra a avaliação no MLflow. O notebook documenta a preparação e visualiza as avaliações. Veja [arquitetura](../docs/arquitetura.md), [estado atual do projeto](../docs/estado-do-projeto.md) e [pipeline detalhado](docs/pipeline.md).
 
-O [relatório SBC](../reports/aquaflow-sbc.pdf) registra a avaliação de referência da série calibrada. Os [parâmetros e métricas do projeto](../docs/metricas-e-parametros.md) explicam os padrões usados na aplicação.
+O [relatório SBC](../docs/Projeto_Embarcados_Grupo14.pdf) registra a avaliação de referência da série calibrada. Os [parâmetros e métricas do projeto](../docs/metricas-e-parametros.md) explicam os padrões usados na aplicação.
 
 ## Gerar dados simulados
 

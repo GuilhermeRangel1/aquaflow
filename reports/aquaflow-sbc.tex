@@ -1,6 +1,6 @@
 \documentclass[12pt]{article}
 \usepackage{sbc-template}
-\usepackage{graphicx,url}
+\usepackage{graphicx,url,listings}
 \usepackage[T1]{fontenc}
 \sloppy
 \usepackage[english,brazil]{babel}
@@ -49,7 +49,47 @@ A API calcula volume entre leituras compatíveis e mantém lacunas como dados au
 O Compose inicia os serviços de aquisição, armazenamento, treino, inferência e apresentação. O DAG manual do Airflow~\cite{airflow} ingere um CSV simulado e rotulado ou gera a série calibrada. Em seguida, analisa e prepara os dados e treina um candidato separado do modelo ativo. O MLflow~\cite{mlflow} registra experimentos de baseline, comparação e busca de hiperparâmetros. As leituras MQTT operacionais seguem do PostgreSQL para o worker de inferência. O Compose treina o modelo inicial se ele estiver ausente, e o administrador pode solicitar retreinamento com a série calibrada. O painel exibe vazão, estado da conexão e resultados da análise. A estimativa de custo usa a tarifa residencial de referência de Recife, em mês civil, sem esgoto.
 
 \subsection{Protótipo físico}
-O ensaio de integração usou 1 placa ESP32-WROOM-32 e 1 sensor de vazão YF-S201. A placa converteu os pulsos em vazão e volume acumulado e publicou as leituras por Wi-Fi. A bancada de calibração mediu a vazão em diferentes aberturas de 2 registros~\cite{aquaflow}. O inventário completo da maquete está pendente.
+A maquete reproduz o reservatório e a tubulação de uma instalação residencial para exercitar a aquisição de dados em bancada. A Tabela~\ref{tab:maquete} reúne os componentes e suas funções.
+
+\begin{table}[!htbp]
+\centering
+\caption{Componentes da maquete física.}
+\label{tab:maquete}
+\small
+\begin{tabular}{@{}p{0.25\linewidth}cp{0.52\linewidth}@{}}
+\hline
+Componente & Quantidade & Função \\
+\hline
+Galão de água & 1 & Simula a caixa-d'água. \\
+Placa ESP32 & 1 & Lê os pulsos, calcula a vazão e publica via MQTT. \\
+Sensor YF-S201 & 1 & Mede o fluxo de água na tubulação. \\
+Cano de PVC & 1\,m & Forma o percurso da tubulação. \\
+Conexão em T & 2 & Divide e reúne os ramos. \\
+Joelho de PVC & 8 & Conduz as curvas do percurso. \\
+Registro & 2 & Regula os fluxos dos dois ramos. \\
+Mangueira & 1 & Liga o galão à tubulação de PVC. \\
+Cola para PVC & --- & Fixa e veda as conexões. \\
+Vedante PU40 & --- & Veda imperfeições nas juntas. \\
+Resistor & 2 & Divisor de tensão informado pela equipe. \\
+Jumper & 6 & Faz as ligações elétricas entre sensor e placa. \\
+\hline
+\end{tabular}
+\end{table}
+
+O galão fica elevado para que a água escoe por gravidade. A mangueira liga o reservatório ao PVC. O primeiro T divide o percurso em dois ramos, e o segundo reúne os ramos antes do ponto de medição. Oito joelhos conduzem as curvas do percurso. A equipe usou cola para PVC nas conexões e PU40 nas juntas que precisavam de vedação adicional.
+
+Cada ramo tem um registro. Um reproduz usos usuais de maior vazão e curta duração, e o outro pode ficar parcialmente aberto para simular um escoamento contínuo de baixa vazão. Como os ramos se unem antes do sensor, a leitura representa o fluxo total. A distinção entre os cenários depende do padrão temporal observado.
+
+O YF-S201 fica depois da junção. O escoamento gira uma turbina interna, e o sensor de efeito Hall gera pulsos cuja frequência acompanha a vazão. A ESP32 lê os pulsos por interrupção e calcula vazão instantânea e volume acumulado. A bancada registrou vazões em diferentes aberturas dos registros~\cite{aquaflow}. O ensaio de integração com sopro é descrito na seção de verificação.
+
+A Figura~\ref{fig:circuito} mostra a ligação registrada no Fritzing, com sinal no GPIO 27 e terra comum. O inventário fornecido pela equipe lista dois resistores para um divisor de tensão, enquanto o esquema versionado mostra ligação direta. A montagem com divisor ainda precisa ser conferida no circuito físico e no esquema. O arquivo editável está em \path{schematics/}~\cite{aquaflow}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{../schematics/aquaflow-esp32-yfs201_schematic.png}
+\caption{Esquema eletrônico do ESP32 e do sensor YF-S201.}
+\label{fig:circuito}
+\end{figure}
 
 \section{Dados, análise exploratória e preparação}
 O experimento usa quatro CSVs de bancada. As medianas de vazão ativa adotadas na calibração foram 4,13, 4,80, 5,33 e 1,00 L/min, respectivamente, para ambos os registros abertos, registro direito fechado, registro esquerdo fechado e registro esquerdo pouco aberto. O manifesto identifica observações excluídas na calibração. O gerador usa essas referências para simular rotinas, períodos sem demanda e eventos anômalos. Os rótulos vêm dos cenários do gerador. As quatro coletas não representam uma residência monitorada durante todo o período.
@@ -154,8 +194,29 @@ A auditoria com MQTT simulado verificou o reenvio sem duplicação e acompanhou 
 
 Em 24 de novembro de 2026, o ESP32 com sensor YF-S201 publicou por Wi-Fi com cadência de cinco segundos. Acionado por sopro, o sensor gerou leituras que chegaram ao PostgreSQL e ao painel~\cite{aquaflowvalidacao}. O modelo classificou três janelas como normais e uma como possível anomalia, com resultados entre 5 e 10 segundos após o fim das janelas. Outras três ficaram sem avaliação por cobertura insuficiente ou lacuna. O ensaio verificou a integração com o dispositivo físico e a resposta do sensor ao estímulo.
 
+Em ensaio adicional com rede Docker IPv4/IPv6, um publicador simulado conectou-se ao endereço IPv6 do broker MQTT. A API confirmou a persistência única da leitura enviada. O ensaio documentado com o ESP32 físico usou IPv4.
+
 A validação volumétrica exige um ensaio com água, volume de referência e intervalo medido. Também faltam o teste de recuperação após perda de conexão e a verificação do aviso após duas janelas positivas consecutivas com o dispositivo físico. Uma avaliação de desempenho em residências exige dados independentes e eventos verificados.
+
+\section*{Declaração de uso de ferramentas de IA}
+O Grupo 14 utilizou o OpenAI Codex com orquestração de agentes, inicialmente com as skills de Matt Pocock e posteriormente com Superpowers, além do plugin do Figma. O apoio incluiu preparação e revisão do relatório, organização da entrega e alterações no pipeline de aprendizado de máquina. Esta declaração descreve os usos informados e os registrados na preparação da entrega.
 
 \bibliographystyle{sbc}
 \bibliography{referencias}
+\appendix
+\section{Código do firmware}
+Os trechos a seguir vêm do firmware usado no protótipo. O código completo e as instruções de compilação estão no diretório \path{esp32-esp8266/aquaflow-esp32} do repositório~\cite{aquaflow}.
+
+\lstset{language=C++,basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true}
+\subsection{Leitura de pulsos e cálculo de vazão}
+A interrupção registra os pulsos do sensor. O firmware converte a contagem em volume acumulado e usa a duração do intervalo para obter a vazão em litros por minuto.
+\lstinputlisting[firstline=6,lastline=40]{../esp32-esp8266/aquaflow-esp32/src/flow_sensor.cpp}
+
+\subsection{Amostragem e reenvio}
+O laço principal monta a leitura no intervalo configurado. Se o envio falhar, a mesma leitura entra na fila de reenvio.
+\lstinputlisting[firstline=98,lastline=124]{../esp32-esp8266/aquaflow-esp32/src/main.cpp}
+
+\subsection{Publicação MQTT}
+A função publica com o QoS configurado e aguarda a confirmação do broker. O firmware envia a chave do medidor como propriedade MQTT, e a API valida a leitura antes de persistir.
+\lstinputlisting[firstline=104,lastline=147]{../esp32-esp8266/aquaflow-esp32/src/telemetry_client.cpp}
 \end{document}

@@ -133,7 +133,7 @@ usaram timestamps passados controlados e aceitos pela janela de ingestão.
   MLflow. O acesso administrativo e a API que apresentará esses dados ao
   frontend ainda precisam ser implementados.
 
-Um registro posterior de bancada confirmou a chegada de leituras físicas à tela. Em um acionamento por sopro, a interface exibiu cerca de 50 L/min. Esse valor descreve a resposta ao estímulo. O [estado atual do projeto](estado-do-projeto.md) e o [relatório SBC](../reports/aquaflow-sbc.pdf) registram as entregas posteriores a essa rodada.
+Um registro posterior de bancada confirmou a chegada de leituras físicas à tela. Em um acionamento por sopro, a interface exibiu cerca de 50 L/min. Esse valor descreve a resposta ao estímulo. O [estado atual do projeto](estado-do-projeto.md) e o [relatório SBC](Projeto_Embarcados_Grupo14.pdf) registram as entregas posteriores a essa rodada.
 
 ## Auditoria das métricas e da generalização
 
