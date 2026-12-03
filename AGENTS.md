@@ -19,18 +19,6 @@ As regras deste arquivo valem para todo o repositório. Para trabalho no backend
 - Não exponha entidades ORM como respostas públicas. Valide limites, unidades, timezone e acesso ao recurso.
 - Regras de detecção devem explicar o resultado e preservar as evidências usadas. Mantenha os detectores por regras como fallback; na entrega ampliada, versione os modelos e registre qual modelo produziu cada inferência.
 
-## Skills do projeto
-
-As skills disponíveis ficam em `.agents/skills/`. Leia e siga a skill pertinente quando a tarefa corresponder ao seu propósito; não carregue skills sem relação com o trabalho.
-
-- `tdd`: implementar uma funcionalidade ou correção com ciclo de testes.
-- `diagnosing-bugs`: investigar uma falha ou regressão difícil.
-- `codebase-design`: decidir interfaces e limites entre módulos.
-- `domain-modeling`: esclarecer termos do domínio ou registrar decisões de domínio.
-- `grill-with-docs`: alinhar uma decisão de produto ou arquitetura e documentar os termos e decisões que surgirem.
-- `code-review`: revisar uma mudança ou branch quando solicitado.
-- `research`: verificar comportamento de tecnologias e documentação oficial quando necessário.
-
 ## Interface e frontend
 
 - Use TypeScript estrito onde o frontend estiver implementado.
