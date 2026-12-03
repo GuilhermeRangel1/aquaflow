@@ -320,11 +320,16 @@ def train(
     artifact_dir.mkdir(parents=True, exist_ok=True)
     mlflow.set_tracking_uri(tracking_uri)
     client = MlflowClient()
-    if not tracking_uri.startswith(("http://", "https://")) and (
-        mlflow.get_experiment_by_name(experiment_name) is None
-    ):
-        client.create_experiment(experiment_name, artifact_location=artifact_dir.resolve().as_uri())
-    mlflow.set_experiment(experiment_name)
+    baseline_name = f"{experiment_name}-baseline"
+    tuning_name = f"{experiment_name}-tuning"
+    if not tracking_uri.startswith(("http://", "https://")):
+        for name, directory in (
+            (experiment_name, artifact_dir),
+            (baseline_name, artifact_dir / "baseline"),
+            (tuning_name, artifact_dir / "tuning"),
+        ):
+            if client.get_experiment_by_name(name) is None:
+                client.create_experiment(name, artifact_location=directory.resolve().as_uri())
 
     candidates: dict[str, dict[str, Any]] = {}
     search_trials: dict[str, list[dict[str, Any]]] = {}
@@ -669,10 +674,23 @@ def train(
 
     airflow_run_id = os.environ.get("AQUAFLOW_AIRFLOW_RUN_ID")
     run_tags = {"airflow_run_id": airflow_run_id} if airflow_run_id else None
+    baseline_experiment = mlflow.set_experiment(baseline_name)
+    tuning_experiment = mlflow.set_experiment(tuning_name)
+    comparison_experiment = mlflow.set_experiment(experiment_name)
     for name, result in candidates.items():
-        with mlflow.start_run(run_name=name, tags=run_tags) as run:
+        experiment_id = (
+            baseline_experiment.experiment_id
+            if name == "dummy_prior"
+            else comparison_experiment.experiment_id
+        )
+        with mlflow.start_run(run_name=name, tags=run_tags, experiment_id=experiment_id) as run:
             for index, trial in enumerate(search_trials.get(name, []), start=1):
-                with mlflow.start_run(run_name=f"{name}-trial-{index:02d}", nested=True):
+                with mlflow.start_run(
+                    run_name=f"{name}-trial-{index:02d}",
+                    experiment_id=tuning_experiment.experiment_id,
+                    nested=True,
+                    tags=run_tags,
+                ):
                     mlflow.log_params(
                         {
                             **trial["parameters"],

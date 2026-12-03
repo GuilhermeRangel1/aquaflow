@@ -32,6 +32,10 @@ docker compose up --build -d
 
 Acesse [http://localhost:8080](http://localhost:8080), habilite o DAG e acione uma execução. A tarefa `train_candidate` lê as tabelas produzidas por essa execução e publica as métricas e artefatos no experimento `aquaflow-demo-airflow` do MLflow. Os arquivos ficam em `data/ml/airflow/<execução>/`, nas pastas `raw`, `analysis`, `prepared` e `training`. O log da tarefa indica o caminho da execução. O DAG guarda seu candidato separado do modelo ativo. O worker carrega o artefato inicial ou o candidato promovido pelo retreinamento da aplicação. O treinamento automático do Compose usa os mesmos scripts e roda independentemente do DAG.
 
+Para ingerir uma série de bootstrap simulada e rotulada já disponível, coloque o CSV no diretório local `data/ml/airflow-inbox/` e informe apenas seu nome no parâmetro `bootstrap_csv` ao disparar o DAG. A primeira tarefa copia a entrada para o diretório da execução. As etapas seguintes analisam o schema, preparam os dados e treinam o candidato a partir dessa cópia. Com o parâmetro vazio, o DAG gera a série calibrada de referência. As leituras MQTT operacionais continuam seguindo para o worker de inferência.
+
+Cada execução registra a comparação no experimento principal, a referência por prevalência no experimento com sufixo `-baseline` e as tentativas da busca no experimento com sufixo `-tuning`. O modelo selecionado e o relatório ficam no experimento principal.
+
 As execuções por modelo recebem a tag `airflow_run_id` no MLflow para localizar o treino a partir do identificador exibido no Airflow. O contêiner usa o modo `standalone` com SQLite persistido em volume e um ambiente Python separado para as dependências do treino. A interface local tem autenticação desativada e porta vinculada ao loopback. A inicialização pode consumir vários GB de memória.
 
 Veja [schema, cenários e limitações](docs/dados-mockados.md) e [avaliação das fontes externas](docs/avaliacao-dataset.md).

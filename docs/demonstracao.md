@@ -76,8 +76,8 @@ O dashboard pode indicar que a análise do modelo ainda está indisponível dura
 
 ### Roteiro para a apresentação
 
-1. Acione o DAG de demonstração no Airflow e mostre as etapas de geração, análise, preparação e treino do candidato.
-2. Abra o experimento `aquaflow-demo-airflow` no MLflow e expanda uma execução por modelo para mostrar as tentativas de busca, as métricas por divisão temporal e a combinação escolhida.
+1. Acione o DAG de demonstração no Airflow e mostre as etapas de ingestão da base inicial, análise, preparação e treino do candidato. Use o parâmetro `bootstrap_csv` para demonstrar a ingestão de um CSV rotulado em `data/ml/airflow-inbox/`.
+2. Abra o experimento `aquaflow-demo-airflow` no MLflow para mostrar a comparação e o candidato selecionado. Abra também `aquaflow-demo-airflow-baseline` para a referência por prevalência e `aquaflow-demo-airflow-tuning` para as tentativas de busca e as métricas por divisão temporal.
 3. Selecione no dashboard a propriedade do ESP32. Passe água pelo sensor e confirme a chegada da leitura via MQTT e sua persistência pela API.
 4. Mantenha a coleta até fechar uma janela válida de cinco minutos com uma leitura anterior disponível como referência. Consulte `GET /api/v1/properties/{property_id}/ml-inferences` com autenticação e compare os identificadores das leituras com os resultados. Confira a mesma inferência em **Telemetria e inferências** e o resultado simplificado no detalhe do medidor.
 5. Apresente a diferença entre o desempenho no teste padrão e no perfil de estresse. Se usar um publicador de teste, identifique essa etapa como simulação.

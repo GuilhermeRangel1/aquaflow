@@ -1,5 +1,17 @@
 # Histórico de validação da integração
 
+## Validação da entrega de Aprendizado de Máquina (03/12/2026)
+
+A subida limpa do projeto Compose `aquaflow-audit` concluiu com os serviços saudáveis. Os serviços de geração inicial e treinamento terminaram com código zero. A página do frontend e as consultas autenticadas da API de inferências e do painel de ML responderam com HTTP 200.
+
+A execução `audit_bootstrap_20261203` do DAG `aquaflow_demo_telemetry_pipeline` recebeu um CSV simulado e rotulado pelo parâmetro `bootstrap_csv`. A cópia da entrada arquivada no diretório da execução era idêntica ao CSV recebido. As quatro tarefas de ingestão, análise, preparação e treino concluíram. O MLflow registrou uma execução de baseline, três de comparação e doze de busca, em três experimentos separados e identificados pelo mesmo ID do Airflow. O KNN reproduziu AP de 0,994 no teste e revocação de 91,8% no estresse simulado.
+
+A execução padrão do DAG, sem CSV informado, também concluiu. Os 18 testes de ML passaram. A suíte de integração Compose aprovou os quatro casos de MQTT: publicação idempotente e inferências com alertas nas cadências de 300, 30 e 5 segundos.
+
+O ensaio de integração usou dados simulados. As pendências físicas descritas no estado do projeto continuam aplicáveis.
+
+## Histórico anterior
+
 Execução de 20/11/2026 sobre o commit `0fae51e`. O ambiente principal usou o projeto Compose
 `aquaflow-hybrid-check`. Os testes de publicação usam também
 `aquaflow-preflight-test`, com PostgreSQL, API, broker e consumidor próprios.
