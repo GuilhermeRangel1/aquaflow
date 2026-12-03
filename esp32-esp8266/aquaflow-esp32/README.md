@@ -62,7 +62,7 @@ simbolos `esp_mqtt5_*` nao existem na biblioteca pre-compilada do core Arduino p
 > pelo git, mas o `sdkconfig.defaults` e versionado.
 
 ```powershell
-cd firmware/aquaflow-esp32
+cd esp32-esp8266/aquaflow-esp32
 pio run                 # compila (primeira vez: baixa o IDF e compila do fonte; demora)
 pio run --target upload # grava na placa conectada por USB
 pio device monitor      # acompanha o log serial em 115200 bps

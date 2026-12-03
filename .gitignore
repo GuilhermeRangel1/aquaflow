@@ -10,7 +10,7 @@ __pycache__/
 *.egg-info/
 .next/
 node_modules/
-frontend/.env.local
+applications/frontend/.env.local
 coverage/
 /data/*
 !/data/dados_reais/

@@ -90,7 +90,7 @@ Para abrir o notebook de exploração e gráficos, configure as dependências em
 
 ## 5. Demonstrar a ingestão com o ESP32
 
-Cadastre o ESP32 em **Medidores**, copie a chave do dispositivo e configure o firmware conforme o [guia de montagem](../firmware/aquaflow-esp32/README.md). Configure o intervalo esperado de **5 segundos**. Acompanhe a leitura em **Telemetria e inferências** ou em **Medidores → Ver detalhes**, que consultam a API automaticamente.
+Cadastre o ESP32 em **Medidores**, copie a chave do dispositivo e configure o firmware conforme o [guia de montagem](../esp32-esp8266/aquaflow-esp32/README.md). Configure o intervalo esperado de **5 segundos**. Acompanhe a leitura em **Telemetria e inferências** ou em **Medidores → Ver detalhes**, que consultam a API automaticamente.
 
 ## 6. Executar o DAG do Airflow
 

@@ -14,7 +14,7 @@ Ligação do sensor de vazão YF-S201 à placa ESP32 DevKit V1 (DOIT, 30 pinos),
 
 Só o sinal passa pela protoboard (meia protoboard de 400 furos). O fio amarelo e o jumper até o D27 ocupam a coluna 7, cujos furos A a E são ligados entre si. Nenhum outro fio ocupa essa coluna: se ela encostar em GND, o pino fica preso em nível baixo e nenhum pulso é contado.
 
-O firmware lê os pulsos no GPIO 27, definido em [`include/config.h`](../firmware/aquaflow-esp32/include/config.h), com o pull-up interno da ESP32 ativado em [`src/flow_sensor.cpp`](../firmware/aquaflow-esp32/src/flow_sensor.cpp). Não há resistor externo.
+O firmware lê os pulsos no GPIO 27, definido em [`include/config.h`](../esp32-esp8266/aquaflow-esp32/include/config.h), com o pull-up interno da ESP32 ativado em [`src/flow_sensor.cpp`](../esp32-esp8266/aquaflow-esp32/src/flow_sensor.cpp). Não há resistor externo.
 
 ## Arquivos
 

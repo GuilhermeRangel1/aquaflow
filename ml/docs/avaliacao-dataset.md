@@ -20,7 +20,7 @@ Outras fontes também têm limitações: **Smart Meter Water Consumption Measure
 
 ## Próxima transição para dados reais
 
-A telemetria recebida por HTTP/MQTT é persistida na aplicação, mas o trainer atual lê tabelas preparadas geradas pelo fluxo sintético; ele não extrai automaticamente leituras do PostgreSQL. O [exportador de telemetria rotulada](../../backend/app/export_training_data.py) existe e roda separadamente. Usar as suas saídas em treino ou avaliação exige verificar a qualidade, definir a política de privacidade e rótulos e reservar uma divisão temporal independente. Não basta substituir o CSV ou trocar o arquivo do modelo.
+A telemetria recebida por HTTP/MQTT é persistida na aplicação, mas o trainer atual lê tabelas preparadas geradas pelo fluxo sintético; ele não extrai automaticamente leituras do PostgreSQL. O [exportador de telemetria rotulada](../../applications/backend/app/export_training_data.py) existe e roda separadamente. Usar as suas saídas em treino ou avaliação exige verificar a qualidade, definir a política de privacidade e rótulos e reservar uma divisão temporal independente. Não basta substituir o CSV ou trocar o arquivo do modelo.
 
 ## Fontes
 

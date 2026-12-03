@@ -113,7 +113,7 @@ Na conta local de Administração, selecione **Casa da Administração** para ve
 ### Demonstrar com o ESP32
 
 1. Em **Medidores**, cadastre um medidor para a placa. Abra **Ver detalhes → Editar medidor** e configure o intervalo esperado de **5 segundos**.
-2. Configure o serial, a chave do medidor e o IP do broker seguindo o [guia do firmware](firmware/aquaflow-esp32/README.md).
+2. Configure o serial, a chave do medidor e o IP do broker seguindo o [guia do firmware](esp32-esp8266/aquaflow-esp32/README.md).
 3. Ligue a placa, passe água pelo sensor e acompanhe a próxima publicação em **Telemetria e inferências** ou no detalhe do medidor. A API salva as leituras no PostgreSQL automaticamente.
 4. Depois de uma janela completa de **cinco minutos** com dados suficientes, o worker avalia o consumo com o modelo já carregado. Se houver alerta experimental, ele aparece em **Alertas**.
 
@@ -148,10 +148,10 @@ Os padrões e os limites configuráveis são para desenvolvimento. Para não exp
 ## Organização do repositório
 
 ```text
-backend/          API FastAPI, domínio, persistência, migrations e testes
-frontend/         Interface Next.js, React, TypeScript e Recharts
+applications/backend/          API FastAPI, domínio, persistência, migrations e testes
+applications/frontend/         Interface Next.js, React, TypeScript e Recharts
 ml/               Dados sintéticos, preparação, modelos, inferência e notebook
-firmware/         Firmware ESP32, guia de montagem e contrato de telemetria
+esp32-esp8266/         Firmware ESP32, guia de montagem e contrato de telemetria
 docs/             Arquitetura, parâmetros, estado, demonstração e contratos
 infrastructure/   Configuração local do broker MQTT
 docker-compose.yml
@@ -166,20 +166,20 @@ A estrutura sugerida na disciplina corresponde aos seguintes caminhos no AquaFlo
 | Dados de bancada e calibração | [Dados](data/dados_reais/) e [manifesto de calibração](ml/collection/bench-calibration-v1.json) |
 | Notebook, visualizações e interpretação | [Notebook do ciclo de ML](ml/notebooks/01_ciclo_completo_de_ml_aquaflow.ipynb) |
 | Preparação, treinamento e dependências | [Pipeline de ML](ml/) e [guia de execução](ml/README.md) |
-| Firmware e MQTT | [Firmware ESP32](firmware/aquaflow-esp32/) e [configuração do broker](infrastructure/mqtt/) |
+| Firmware e MQTT | [Firmware ESP32](esp32-esp8266/aquaflow-esp32/) e [configuração do broker](infrastructure/mqtt/) |
 | Orquestração | [DAG do Airflow](ml/airflow/dags/aquaflow_demo_pipeline.py) |
-| API de inferência e dashboard | [API](backend/app/api/ml_inferences.py) e [dashboard](frontend/src/app/dashboard/) |
+| API de inferência e dashboard | [API](applications/backend/app/api/ml_inferences.py) e [dashboard](applications/frontend/src/app/dashboard/) |
 | Compose e MLflow | [Docker Compose](docker-compose.yml). O MLflow grava as execuções em `data/ml/mlflow-server/` ao rodar o ambiente local. |
 | Relatório | [PDF SBC](reports/aquaflow-sbc.pdf) |
 
 ## Desenvolvimento e verificações
 
-O modo recomendado para executar a solução integrada é Docker Compose. Para desenvolvimento local, veja as dependências em `backend/pyproject.toml` e `frontend/package.json` e disponibilize um PostgreSQL compatível.
+O modo recomendado para executar a solução integrada é Docker Compose. Para desenvolvimento local, veja as dependências em `applications/backend/pyproject.toml` e `applications/frontend/package.json` e disponibilize um PostgreSQL compatível.
 
 Para verificar a API:
 
 ```powershell
-cd backend
+cd applications/backend
 python -m pip install -e ".[dev]"
 python -m pytest -q
 ruff check app tests migrations
@@ -189,7 +189,7 @@ mypy app
 Para verificar o frontend:
 
 ```powershell
-cd frontend
+cd applications/frontend
 npm ci
 npm run lint
 npm run typecheck
@@ -222,4 +222,4 @@ O fonte usa o template e a bibliografia versionados em `reports/`. O PDF gerado 
 - As métricas de desempenho do classificador vêm de cenários simulados. Dados reais precisarão de coleta, verificação de qualidade, decisão de rotulagem e teste temporal independente.
 - Airflow, MLflow, credenciais e serviços do Compose são configurados para apresentação local, não para produção.
 
-Veja [Estado atual do projeto](docs/estado-do-projeto.md) para as limitações e o [guia do firmware ESP32](firmware/aquaflow-esp32/README.md) para montagem e configuração.
+Veja [Estado atual do projeto](docs/estado-do-projeto.md) para as limitações e o [guia do firmware ESP32](esp32-esp8266/aquaflow-esp32/README.md) para montagem e configuração.

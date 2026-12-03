@@ -7,7 +7,7 @@ Veja também [dados mockados](../docs/dados-mockados.md) e [pipeline](../docs/pi
 ## Como se encaixa
 
 1. Você coleta corridas no balde e registra cada uma em [`rotulos-template.csv`](rotulos-template.csv) — **uma linha por corrida**.
-2. O [exportador](../../backend/app/export_training_data.py) cruza cada corrida com as leituras do banco pelo dispositivo e pela janela de tempo e grava um CSV rotulado.
+2. O [exportador](../../applications/backend/app/export_training_data.py) cruza cada corrida com as leituras do banco pelo dispositivo e pela janela de tempo e grava um CSV rotulado.
 3. O [gerador da série de treino](../build_real_dataset.py) usa os quatro arquivos de bancada e a calibração versionada. O CSV de novas coletas fica separado até a equipe definir seu uso.
 
 ## Antes de começar (checklist de hardware)

@@ -29,7 +29,7 @@ Reenvie o mesmo `event_id` e conteúdo em caso de dúvida sobre a entrega. O PUB
 
 ## Ensaio e teste de integração
 
-Para demonstrar com o sensor, siga o [guia de firmware do ESP32](../firmware/aquaflow-esp32/README.md). O teste de integração publica em um banco separado do painel:
+Para demonstrar com o sensor, siga o [guia de firmware do ESP32](../esp32-esp8266/aquaflow-esp32/README.md). O teste de integração publica em um banco separado do painel:
 
 ```powershell
 docker compose -p aquaflow-mqtt-test -f docker-compose.yml -f docker-compose.test.yml --profile test run --build --rm mqtt-e2e
