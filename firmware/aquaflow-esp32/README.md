@@ -30,7 +30,7 @@ O [ensaio com ESP32 e YF-S201](../../docs/validacao-integracao.md#esp32-físico-
 ## Pre-requisitos
 
 - [PlatformIO](https://platformio.org/) (extensao do VS Code ou `pip install platformio`).
-- Placa ESP32-WROOM-32 e um sensor de vazao por pulso (ex.: YF-S201/YF-S401) no GPIO 27 por padrão, definido em `include/config.h`.
+- Placa ESP32-WROOM-32 e um sensor de vazao por pulso (ex.: YF-S201/YF-S401) no GPIO 27 por padrão, definido em `include/config.h`. A ligação do YF-S201 está no [diagrama eletrônico](../../schematics/README.md).
 - Um dispositivo ja cadastrado via `POST /api/v1/devices` na API do AquaFlow, com a chave anotada (ela so e exibida uma vez).
   Cadastre `expected_interval_seconds: 5` para o intervalo padrão do firmware. O worker de ML usa essa configuração para agregar as leituras em janelas de cinco minutos.
 - O broker MQTT acessivel na rede. No prototipo local, suba o Compose e exponha a porta
