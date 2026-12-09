@@ -20,7 +20,7 @@ services:
 
   api:
     build:
-      context: ./backend
+      context: ./applications/backend
     environment:
       DATABASE_URL: postgresql+asyncpg://aquaflow:${POSTGRES_PASSWORD:-aquaflow-local}@db:5432/aquaflow
       JWT_SECRET: ${JWT_SECRET:-local-only-change-this-secret-before-deploy}
@@ -28,7 +28,7 @@ services:
       DEMO_MODE: ${DEMO_MODE:-true}
       DEMO_DATASET_PATH: /app/demo-data/readings.csv
       DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-admin@admin.com}
-      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?defina DEMO_USER_PASSWORD no .env (veja .env.example)}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-admin123}
       MQTT_INGESTOR_HEALTH_URL: http://mqtt-ingestor:8081/health
       ML_WORKER_HEALTH_URL: http://ml-inference:8081/health
       ROOT_USER_EMAIL: ${ROOT_USER_EMAIL:-${DEMO_USER_EMAIL:-admin@admin.com}}
@@ -88,7 +88,7 @@ services:
 
   mqtt-ingestor:
     build:
-      context: ./backend
+      context: ./applications/backend
     command: python -m app.mqtt_ingestor
     environment:
       MQTT_HOST: mqtt
@@ -271,7 +271,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ./applications/frontend
     environment:
       AQUAFLOW_API_URL: http://api:8000
     ports:

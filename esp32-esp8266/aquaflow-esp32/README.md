@@ -1,12 +1,11 @@
 # Firmware AquaFlow (ESP32-WROOM-32)
 
-Firmware que le um sensor de vazao por pulso, acumula volume e **publica leituras no
-broker MQTT** do AquaFlow, conforme a secao 7 da
-[especificacao](../../especificacao-monitoramento-consumo-agua.md) e o
-[contrato MQTT](../../docs/contrato-mqtt.md). O transporte e MQTT (requisito do
-projeto); o consumidor (`mqtt_ingestor`) encaminha cada mensagem a ingestao HTTP, que
-valida chave, janela temporal, idempotencia e persistencia.
-Esta e uma fatia fora do MVP atual da API/dashboard; ainda nao foi validada em hardware real.
+O firmware lê os pulsos do sensor, acumula volume e publica as leituras conforme o
+[contrato MQTT do protótipo local](../../docs/contrato-mqtt.md). O consumidor
+(`mqtt_ingestor`) encaminha cada mensagem à mesma API de ingestão HTTP, que valida a
+chave e o timestamp, trata reenvios e persiste a leitura. O [estado do projeto](../../docs/estado-do-projeto.md#diferenças-entre-a-especificação-e-o-protótipo-local)
+registra a diferença entre o transporte implementado e o previsto na especificação.
+O [ensaio com ESP32 e YF-S201](../../docs/validacao-integracao.md#esp32-físico-24112026) verificou o caminho do sensor à inferência e ao painel com estímulo por sopro. Faltam o ensaio com água e a verificação física da recuperação após perda de conexão.
 
 ## Transporte MQTT
 
@@ -31,8 +30,8 @@ Esta e uma fatia fora do MVP atual da API/dashboard; ainda nao foi validada em h
 ## Pre-requisitos
 
 - [PlatformIO](https://platformio.org/) (extensao do VS Code ou `pip install platformio`).
-- Placa ESP32-WROOM-32 e um sensor de vazao por pulso (ex.: YF-S201/YF-S401) no pino definido em `include/config.h`.
-- Um dispositivo ja cadastrado via `POST /devices` na API do AquaFlow, com a chave anotada (ela so e exibida uma vez).
+- Placa ESP32-WROOM-32 com 4 MB de flash e um sensor de vazao por pulso (ex.: YF-S201/YF-S401) no GPIO 27 por padrão, definido em `include/config.h`. A ligação do YF-S201 está no [diagrama eletrônico](../../schematics/README.md).
+- Um dispositivo ja cadastrado via `POST /api/v1/devices` na API do AquaFlow, com a chave anotada (ela so e exibida uma vez).
   Cadastre `expected_interval_seconds: 5` para o intervalo padrão do firmware. O worker de ML usa essa configuração para agregar as leituras em janelas de cinco minutos.
 - O broker MQTT acessivel na rede. No prototipo local, suba o Compose e exponha a porta
   do broker (`docker compose` ja publica `1883:1883`); use o IP da maquina do Docker em
@@ -61,9 +60,11 @@ simbolos `esp_mqtt5_*` nao existem na biblioteca pre-compilada do core Arduino p
 > sao incrementais. O layout de build (`CMakeLists.txt` na raiz e em `src/`,
 > `sdkconfig.defaults`) e exigido por esse modo; os `sdkconfig.<env>` gerados sao ignorados
 > pelo git, mas o `sdkconfig.defaults` e versionado.
+> Se um build antigo gerou `sdkconfig.esp32dev` com 2 MB, renomeie esse arquivo local
+> para fazer backup e compile para regerar a configuração de 4 MB.
 
 ```powershell
-cd firmware/aquaflow-esp32
+cd esp32-esp8266/aquaflow-esp32
 pio run                 # compila (primeira vez: baixa o IDF e compila do fonte; demora)
 pio run --target upload # grava na placa conectada por USB
 pio device monitor      # acompanha o log serial em 115200 bps
@@ -106,7 +107,7 @@ medicao fisica antes de confiar no volume.
 ## Limitacoes conhecidas (MVP do firmware)
 
 - O volume acumulado e contado em RAM; um reboot zera o contador local (a API ainda preserva o historico recebido).
-- A fila de reenvio e em memoria e de tamanho fixo (`PENDING_QUEUE_SIZE`); reinicios descartam o que estiver pendente. Isso inclui os reinicios automaticos por falta de rede, entao a agua que passar enquanto a placa estiver sem conexao nao e registrada.
+- A fila de reenvio e em memoria e de tamanho fixo (`PENDING_QUEUE_SIZE`); reinicios descartam o que estiver pendente. Se a conexão voltar antes do reinício, a placa tenta reenviar o que coube na fila. Um reinício durante a indisponibilidade pode causar lacunas no histórico recebido.
 - A publicacao usa MQTT sem TLS (porta 1883), protegida apenas pela rede local. Para
   producao, use TLS e credencial de publicacao por dispositivo, com ACL por topico
   (ver `docs/contrato-mqtt.md`).

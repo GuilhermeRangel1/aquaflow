@@ -189,7 +189,13 @@ def test_cli_compares_models_on_chronological_holdout(
     client = MlflowClient(tracking_uri=tracking)
     runs = client.search_runs([report["mlflow_experiment_id"]])
     summaries = {run.info.run_id: run.info.run_name for run in runs}
-    trials = [run for run in runs if "mlflow.parentRunId" in run.data.tags]
+    comparison = client.get_experiment(report["mlflow_experiment_id"])
+    baseline = client.get_experiment_by_name(f"{comparison.name}-baseline")
+    tuning = client.get_experiment_by_name(f"{comparison.name}-tuning")
+    assert baseline is not None and tuning is not None
+    assert {run.info.run_name for run in client.search_runs([baseline.experiment_id])} == {"dummy_prior"}
+    assert set(summaries.values()) == {"knn", "decision_tree", "random_forest"}
+    trials = client.search_runs([tuning.experiment_id])
     assert len(trials) == 3
     for trial in trials:
         parent_name = summaries[trial.data.tags["mlflow.parentRunId"]]

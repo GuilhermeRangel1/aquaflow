@@ -41,13 +41,12 @@ export function ConsumptionClassificationCard({
   const flagged = data?.flagged_liters ?? 0;
   const unclassified = data?.unclassified_liters ?? 0;
   const total = normal + flagged + unclassified;
-  const normalEnd = total ? (normal / total) * 100 : 0;
-  const flaggedEnd = total ? ((normal + flagged) / total) * 100 : 0;
   const rows = [
-    { label: "Dentro do padrão", value: normal, color: "var(--accent-strong)" },
-    { label: "Vale verificar", value: flagged, color: "var(--warm)" },
-    { label: "Sem conclusão", value: unclassified, color: "var(--line)" },
+    { label: "Dentro do padrão", value: normal, color: "var(--accent-strong)", start: 0 },
+    { label: "Vale verificar", value: flagged, color: "var(--warm)", start: normal },
+    { label: "Sem conclusão", value: unclassified, color: "#bdd8e2", start: normal + flagged },
   ];
+  const [base, ...segments] = rows.filter(({ value }) => value > 0);
 
   return (
     <article className="surface chart-card water-cost-card">
@@ -64,13 +63,28 @@ export function ConsumptionClassificationCard({
       ) : (
         <>
           <div className="classified-consumption">
-            <div
-              className="classified-consumption-ring"
-              aria-hidden="true"
-              style={{
-                background: `conic-gradient(var(--accent-strong) 0 ${normalEnd}%, var(--warm) ${normalEnd}% ${flaggedEnd}%, var(--line) ${flaggedEnd}% 100%)`,
-              }}
-            >
+            <div className="classified-consumption-ring" aria-hidden="true">
+              <svg viewBox="0 0 230 230" focusable="false">
+                <g
+                  fill="none"
+                  strokeWidth="18"
+                  transform={`rotate(${-90 - (normal / total) * 180} 115 115)`}
+                >
+                  <circle cx="115" cy="115" r="106" stroke={base?.color} />
+                  {segments.map(({ label, value, color, start }) => (
+                    <circle
+                      key={label}
+                      cx="115"
+                      cy="115"
+                      r="106"
+                      pathLength="100"
+                      stroke={color}
+                      strokeDasharray={`${(value / total) * 100} ${(1 - value / total) * 100}`}
+                      strokeDashoffset={-(start / total) * 100}
+                    />
+                  ))}
+                </g>
+              </svg>
               <div>
                 <strong>{liters.format(total)} L</strong>
                 <span>Total registrado</span>

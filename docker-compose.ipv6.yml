@@ -1,0 +1,4 @@
+# Rede de demonstração dual-stack. As portas publicadas seguem o Compose base.
+networks:
+  default:
+    enable_ipv6: true

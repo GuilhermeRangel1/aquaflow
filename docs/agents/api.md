@@ -60,11 +60,11 @@ Não volte a perguntar essas decisões durante a implementação. Se uma mudanç
 
 Use esta ordem como guia de dependências, não como um plano rígido. Siga outra ordem quando o estado do código justificar e explique o motivo.
 
-1. **Fundação:** configuração, aplicação FastAPI, PostgreSQL, Alembic, erros comuns e health checks. Implementada; a execução real com PostgreSQL ainda requer Docker ativo.
+1. **Fundação:** configuração, aplicação FastAPI, PostgreSQL, Alembic, erros comuns e health checks. Implementada e ensaiada com PostgreSQL no Compose. Consulte o [histórico de validação](../validacao-integracao.md).
 2. **Identidade e acesso:** autenticação, propriedade, dispositivo, ownership e autorização. Cadastro, login, refresh/logout e provisionamento de propriedade/dispositivo estão implementados; associação de membros permanece fora da fase atual.
 3. **Telemetria:** validação, persistência transacional, chave por dispositivo e idempotência. Implementada para ingestão individual e em lote.
 4. **Consumo:** agregações horária, diária e mensal com timezone, resets e lacunas explícitos. Implementada para a primeira visualização do dashboard.
-5. **Anomalias e alertas:** regras de fluxo contínuo, consumo noturno (aumento de 0,1 L/min sobre a mediana diurna recente, sustentado por 15 minutos, na janela 22h–6h local) e dispositivo offline (mais de dois intervalos esperados) geram alertas agrupados no dashboard. O alerta offline é resolvido ao reconectar. Cobertura de integração PostgreSQL permanece.
+5. **Anomalias e alertas:** regras de fluxo contínuo, consumo noturno (aumento de 0,1 L/min sobre a mediana diurna recente, sustentado por 15 minutos, na janela 22h–6h local) e dispositivo offline (mais de dois intervalos esperados) geram alertas agrupados no dashboard. O alerta offline é resolvido ao reconectar. O [histórico de validação](../validacao-integracao.md) registra verificações com PostgreSQL e o fluxo experimental de ML.
 6. **Fechamento operacional:** OpenAPI, Docker, health/readiness, métricas HTTP e logs seguros estão implementados. O Compose sobe a conta local com dados sintéticos e as migrations. A suíte HTTP pode rodar com SQLite ou PostgreSQL usando `AQUAFLOW_TEST_DATABASE_URL`; cada fixture cria e remove um schema temporário próprio no banco de teste.
 
 Não implemente itens fora do MVP, como fechamento remoto de válvula, faturamento, integração com concessionárias ou ML decisório, a menos que o usuário altere explicitamente o escopo.
@@ -76,17 +76,3 @@ Não implemente itens fora do MVP, como fechamento remoto de válvula, faturamen
 - Inclua cenários de reenvio idempotente, acesso cruzado entre usuários/propriedades, timestamps/timezones, falha de dependência e dados insuficientes quando se aplicarem à mudança.
 - Não use credenciais reais nem reduza controles de autorização para facilitar testes.
 - Se o ambiente não permitir uma verificação, informe a limitação; não substitua execução por suposição.
-
-## Skills de apoio
-
-Consulte as skills instaladas em `.agents/skills/` quando a tarefa corresponder:
-
-- `tdd` para uma fatia de implementação ou correção;
-- `diagnosing-bugs` para falha reproduzível ou regressão difícil;
-- `codebase-design` para interfaces e limites entre módulos;
-- `domain-modeling` para esclarecer conceitos e linguagem de domínio;
-- `grill-with-docs` para decisões ainda ambíguas de produto ou arquitetura;
-- `research` para comportamento atual de bibliotecas, protocolos ou documentação oficial;
-- `code-review` para revisar uma mudança concluída quando solicitado.
-
-Não use uma skill como substituto da especificação, dos testes ou da confirmação do usuário em decisões de produto e segurança.

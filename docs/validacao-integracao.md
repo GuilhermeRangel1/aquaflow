@@ -1,5 +1,21 @@
 # Histórico de validação da integração
 
+## Validação da entrega de Aprendizado de Máquina (03/12/2026)
+
+A subida limpa do projeto Compose `aquaflow-audit` concluiu com os serviços saudáveis. Os serviços de geração inicial e treinamento terminaram com código zero. A página do frontend e as consultas autenticadas da API de inferências e do painel de ML responderam com HTTP 200.
+
+A execução `audit_bootstrap_20261203` do DAG `aquaflow_demo_telemetry_pipeline` recebeu um CSV simulado e rotulado pelo parâmetro `bootstrap_csv`. A cópia da entrada arquivada no diretório da execução era idêntica ao CSV recebido. As quatro tarefas de ingestão, análise, preparação e treino concluíram. O MLflow registrou uma execução de baseline, três de comparação e doze de busca, em três experimentos separados e identificados pelo mesmo ID do Airflow. O KNN reproduziu AP de 0,994 no teste e revocação de 91,8% no estresse simulado.
+
+A execução padrão do DAG, sem CSV informado, também concluiu. Os 18 testes de ML passaram. A suíte de integração Compose aprovou os quatro casos de MQTT: publicação idempotente e inferências com alertas nas cadências de 300, 30 e 5 segundos.
+
+O ensaio de integração usou dados simulados. As pendências físicas descritas no estado do projeto continuam aplicáveis.
+
+## Validação de Sistemas Embarcados (03/12/2026)
+
+Com o Compose dual-stack, um publicador simulado conectou-se ao IPv6 literal atribuído ao broker. O teste MQTT validou a publicação e a leitura persistida uma única vez, consultada pela API. A configuração e o comando de reprodução estão no [contrato MQTT](contrato-mqtt.md#demonstração-com-ipv6). Esse teste usou o simulador. O ensaio físico registrado abaixo usou IPv4.
+
+## Histórico anterior
+
 Execução de 20/11/2026 sobre o commit `0fae51e`. O ambiente principal usou o projeto Compose
 `aquaflow-hybrid-check`. Os testes de publicação usam também
 `aquaflow-preflight-test`, com PostgreSQL, API, broker e consumidor próprios.
@@ -108,7 +124,7 @@ O evento recém-enviado tem ID `00cc7aa528e0494d9833bae8535d40d4`.
 A API expõe seus horários de medição e recepção. Os cenários de classificação
 usaram timestamps passados controlados e aceitos pela janela de ingestão.
 
-## Estado das telas na data deste ensaio
+## Estado das telas no ensaio de 20/11/2026
 
 - A telemetria pode usar as consultas existentes de leituras e estado do medidor.
 - A tela de inferências pode consultar os resultados, a versão, as features e
@@ -117,9 +133,7 @@ usaram timestamps passados controlados e aceitos pela janela de ingestão.
   MLflow. O acesso administrativo e a API que apresentará esses dados ao
   frontend ainda precisam ser implementados.
 
-A equipe confirmou a atualização da tela de telemetria com o ESP32 e o sensor físicos. Ao soprar no sensor, a tela exibiu cerca de 50 L/min. O ensaio confirma a resposta da leitura ao estímulo e sua chegada à interface. A vazão de água precisa ser verificada separadamente com volume conhecido e tempo medido. O relatório
-SBC, as telas técnicas e o ensaio completo da apresentação seguem como entregas
-futuras.
+Um registro posterior de bancada confirmou a chegada de leituras físicas à tela. Em um acionamento por sopro, a interface exibiu cerca de 50 L/min. Esse valor descreve a resposta ao estímulo. O [estado atual do projeto](estado-do-projeto.md) e o [relatório SBC](Projeto_Embarcados_Grupo14.pdf) registram as entregas posteriores a essa rodada.
 
 ## Auditoria das métricas e da generalização
 

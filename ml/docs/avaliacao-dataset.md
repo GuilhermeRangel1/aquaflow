@@ -4,7 +4,7 @@
 
 O pipeline ativo do AquaFlow usa **dados mockados gerados pelo próprio projeto**. O conjunto Unitywater – Digital water meter data, July 2022 foi pesquisado como possível referência externa, mas não é consumido pelo Compose, pelo treinamento ou pelo notebook. Nenhum modelo atual foi treinado com esse dataset.
 
-A decisão de começar com dados simulados permite testar geração, validação, preparação, divisão temporal, comparação de modelos e inferência antes de haver hardware. Os rótulos representam apenas cenários construídos pelo gerador. Consulte [dados mockados](dados-mockados.md) para conhecer sua distribuição e limitações.
+A decisão de começar com dados simulados permite testar geração, validação, preparação, divisão temporal, comparação de modelos e inferência com rótulos controlados. Os rótulos representam apenas cenários construídos pelo gerador. Consulte [dados mockados](dados-mockados.md) para conhecer sua distribuição e limitações.
 
 ## Unitywater como referência de schema
 
@@ -20,7 +20,7 @@ Outras fontes também têm limitações: **Smart Meter Water Consumption Measure
 
 ## Próxima transição para dados reais
 
-A telemetria recebida por HTTP/MQTT é persistida na aplicação, mas o trainer atual lê tabelas preparadas geradas pelo fluxo sintético; ele não extrai automaticamente leituras do PostgreSQL. Incorporar telemetria física exigirá uma etapa explícita de extração e qualidade, política de privacidade, decisão sobre rótulos, divisão temporal independente e avaliação adequada à finalidade. Não basta substituir o CSV ou trocar o arquivo do modelo.
+A telemetria recebida por HTTP/MQTT é persistida na aplicação, mas o trainer atual lê tabelas preparadas geradas pelo fluxo sintético; ele não extrai automaticamente leituras do PostgreSQL. O [exportador de telemetria rotulada](../../applications/backend/app/export_training_data.py) existe e roda separadamente. Usar as suas saídas em treino ou avaliação exige verificar a qualidade, definir a política de privacidade e rótulos e reservar uma divisão temporal independente. Não basta substituir o CSV ou trocar o arquivo do modelo.
 
 ## Fontes
 

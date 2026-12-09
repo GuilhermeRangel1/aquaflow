@@ -6,7 +6,7 @@ A calibração versionada está em [`ml/collection/bench-calibration-v1.json`](.
 
 ## Gerar
 
-Na raiz do projeto:
+Use um ambiente Python com os [dados de fuso IANA](../README.md#gerar-dados-simulados). Na raiz do projeto, execute:
 
 ```powershell
 python ml/build_real_dataset.py --bench-dir data/dados_reais --bench-calibration ml/collection/bench-calibration-v1.json --output data/ml/bench-household/raw/readings.csv
@@ -40,6 +40,6 @@ O CSV bruto contém campos de telemetria e colunas auxiliares do simulador:
 | `scenario_label` | texto | Cenário simulado da amostra |
 | `anomaly_label` | 0 ou 1 | Rótulo binário derivado do cenário, não diagnóstico de campo |
 
-`prepare_dataset.py` remove horários sem leitura e deriva as features a partir das medições: vazão, variação do volume acumulado, duração real do intervalo, hora local codificada em seno e cosseno e dia da semana. Rótulos e identificadores não entram nas features.
+`prepare_dataset.py` remove horários sem leitura e deriva as features a partir das medições: vazão, variação do volume acumulado, duração real do intervalo, hora local codificada em seno e cosseno e dia da semana. Rótulos e identificadores ficam em arquivos separados. O pipeline atual usa vazão, variação do volume e duração, excluindo hora e dia da semana do ajuste.
 
 O gerador legado [`generate_mock_data.py`](../generate_mock_data.py) ainda fornece o esqueleto temporal e os cenários ao builder; ele não é a fonte de vazões do fluxo padrão atual. Perfis `shifted` e `stress` continuam artificiais e usam a mesma calibração para avaliar mudanças simuladas de rotina, não conjuntos residenciais independentes.

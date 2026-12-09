@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import shutil
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -19,15 +20,35 @@ TRAINING_PYTHON = "/home/airflow/aquaflow-training/bin/python"
     description="Gera, analisa e prepara telemetria de demonstração e treina um modelo candidato.",
     start_date=datetime(2026, 1, 1, tzinfo=UTC),
     schedule=None,
+    params={"bootstrap_csv": ""},
     catchup=False,
     tags=["aquaflow", "demonstracao", "ml"],
 )
 def demo_telemetry_pipeline():
     @task
-    def generate_data() -> str:
-        run_id = get_current_context()["run_id"]
+    def ingest_bootstrap() -> str:
+        context = get_current_context()
+        run_id = context["run_id"]
         run_key = hashlib.sha256(run_id.encode()).hexdigest()
         raw_data = DATA_ROOT / "airflow" / run_key / "raw" / "household_readings.csv"
+        source_name = context["params"]["bootstrap_csv"]
+        if source_name:
+            if (
+                not isinstance(source_name, str)
+                or Path(source_name).name != source_name
+                or Path(source_name).suffix.lower() != ".csv"
+            ):
+                raise ValueError("Informe apenas o nome de um CSV de bootstrap.")
+            inbox = (DATA_ROOT / "airflow-inbox").resolve()
+            source = (inbox / source_name).resolve()
+            if source.parent != inbox or not source.is_file():
+                raise FileNotFoundError("CSV de bootstrap não encontrado em airflow-inbox.")
+            raw_data.parent.mkdir(parents=True, exist_ok=True)
+            staged = raw_data.with_suffix(".tmp")
+            shutil.copyfile(source, staged)
+            staged.replace(raw_data)
+            return str(raw_data)
+
         subprocess.run(
             [
                 sys.executable,
@@ -122,7 +143,7 @@ def demo_telemetry_pipeline():
         )
         return str(output / "metrics.json")
 
-    raw_file = generate_data()
+    raw_file = ingest_bootstrap()
     report_file = analyze_data(raw_file)
     train_candidate(prepare_data(raw_file, report_file))
 

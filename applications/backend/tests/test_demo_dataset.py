@@ -102,4 +102,20 @@ async def test_demo_dataset_is_idempotent_and_visible_through_public_api(tmp_pat
             "demo-calibrado-v1-first",
             "demo-calibrado-v1-next",
         }
+    changed_password = "demo-custom-test-password"
+    await seed_demo_data(
+        sessions,
+        password=changed_password,
+        dataset_path=dataset,
+        sync_admin_password=True,
+    )
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        old_login = await client.post(
+            "/api/v1/auth/login", json={"email": ADMIN_EMAIL, "password": password}
+        )
+        new_login = await client.post(
+            "/api/v1/auth/login", json={"email": ADMIN_EMAIL, "password": changed_password}
+        )
+        assert old_login.status_code == 401
+        assert new_login.status_code == 200
     await engine.dispose()

@@ -1732,6 +1732,12 @@ export default function Dashboard() {
                                   data={chartData}
                                   margin={{ top: 12, right: 8, left: -18, bottom: 0 }}
                                 >
+                                  <defs>
+                                    <linearGradient id="total-consumption-fill" x1="0" y1="0" x2="0" y2="1">
+                                      <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.26} />
+                                      <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.10} />
+                                    </linearGradient>
+                                  </defs>
                                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                                   <XAxis
                                     dataKey="day"
@@ -1764,7 +1770,8 @@ export default function Dashboard() {
                                     name="Consumo total"
                                     stroke="var(--accent)"
                                     strokeWidth={3}
-                                    fill="none"
+                                    fill="url(#total-consumption-fill)"
+                                    fillOpacity={1}
                                     activeDot={{
                                       r: 5,
                                       fill: "var(--accent-strong)",

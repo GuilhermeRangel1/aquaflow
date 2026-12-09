@@ -4,11 +4,11 @@ Esta pasta concentra o experimento de machine learning do AquaFlow: séries cali
 
 O Compose inicia o treinamento automaticamente quando não encontra os artefatos esperados e depois inicia o worker. Cada execução manual do DAG do Airflow gera, analisa e prepara os dados, treina um candidato e registra a avaliação no MLflow. O notebook documenta a preparação e visualiza as avaliações. Veja [arquitetura](../docs/arquitetura.md), [estado atual do projeto](../docs/estado-do-projeto.md) e [pipeline detalhado](docs/pipeline.md).
 
-O [relatório SBC](../reports/aquaflow-sbc.pdf) registra a avaliação de referência da série calibrada. Os [parâmetros e métricas do projeto](../docs/metricas-e-parametros.md) explicam os padrões usados na aplicação.
+O [relatório SBC](../docs/Projeto_Embarcados_Grupo14.pdf) registra a avaliação de referência da série calibrada. Os [parâmetros e métricas do projeto](../docs/metricas-e-parametros.md) explicam os padrões usados na aplicação.
 
 ## Gerar dados simulados
 
-Execute os comandos do Compose na raiz do repositório. Antes da primeira execução, [configure o arquivo de ambiente](../README.md#início-rápido), pois o Compose exige `DEMO_USER_PASSWORD`.
+Execute os comandos do Compose na raiz do repositório. O Compose inicia com os padrões locais. Para personalizar a conta demo ou outros parâmetros, veja a [configuração do ambiente](../README.md#início-rápido).
 
 ```powershell
 docker compose run --build --rm ml-data-generator
@@ -20,7 +20,7 @@ O arquivo é criado em `data/ml/real/readings.csv`, fora do controle de versão.
 docker compose run --build --rm ml-data-generator python build_real_dataset.py --bench-dir data/dados_reais --bench-calibration collection/bench-calibration-v1.json --seed 7 --days 16 --interval-minutes 5
 ```
 
-O gerador usa apenas a biblioteca padrão do Python e também pode ser executado com `python ml/build_real_dataset.py --bench-dir data/dados_reais --bench-calibration ml/collection/bench-calibration-v1.json` na raiz do projeto. Os quatro CSVs versionados são lidos para recalcular as medianas de calibração e confirmar os mesmos parâmetros usados no experimento. Veja [schema, cenários e limitações](docs/dados-mockados.md). O conjunto Unitywater pesquisado é apenas uma referência possível de schema: **o pipeline atual não usa esse dataset**. Veja [fontes externas consideradas](docs/avaliacao-dataset.md).
+O gerador usa a biblioteca padrão do Python e os dados de fuso IANA. No Windows, instale `tzdata` com `python -m pip install tzdata` se o ambiente ainda não tiver esses dados. Rode o gerador com `python ml/build_real_dataset.py --bench-dir data/dados_reais --bench-calibration ml/collection/bench-calibration-v1.json` na raiz do projeto. Os quatro CSVs versionados são lidos para recalcular as medianas de calibração e confirmar os mesmos parâmetros usados no experimento. Veja [schema, cenários e limitações](docs/dados-mockados.md). O conjunto Unitywater pesquisado é apenas uma referência possível de schema: **o pipeline atual não usa esse dataset**. Veja [fontes externas consideradas](docs/avaliacao-dataset.md).
 
 ## Pipeline Airflow
 
@@ -31,6 +31,10 @@ docker compose up --build -d
 ```
 
 Acesse [http://localhost:8080](http://localhost:8080), habilite o DAG e acione uma execução. A tarefa `train_candidate` lê as tabelas produzidas por essa execução e publica as métricas e artefatos no experimento `aquaflow-demo-airflow` do MLflow. Os arquivos ficam em `data/ml/airflow/<execução>/`, nas pastas `raw`, `analysis`, `prepared` e `training`. O log da tarefa indica o caminho da execução. O DAG guarda seu candidato separado do modelo ativo. O worker carrega o artefato inicial ou o candidato promovido pelo retreinamento da aplicação. O treinamento automático do Compose usa os mesmos scripts e roda independentemente do DAG.
+
+Para ingerir uma série de bootstrap simulada e rotulada já disponível, coloque o CSV no diretório local `data/ml/airflow-inbox/` e informe apenas seu nome no parâmetro `bootstrap_csv` ao disparar o DAG. A primeira tarefa copia a entrada para o diretório da execução. As etapas seguintes analisam o schema, preparam os dados e treinam o candidato a partir dessa cópia. Com o parâmetro vazio, o DAG gera a série calibrada de referência. As leituras MQTT operacionais continuam seguindo para o worker de inferência.
+
+Cada execução registra a comparação no experimento principal, a referência por prevalência no experimento com sufixo `-baseline` e as tentativas da busca no experimento com sufixo `-tuning`. O modelo selecionado e o relatório ficam no experimento principal.
 
 As execuções por modelo recebem a tag `airflow_run_id` no MLflow para localizar o treino a partir do identificador exibido no Airflow. O contêiner usa o modo `standalone` com SQLite persistido em volume e um ambiente Python separado para as dependências do treino. A interface local tem autenticação desativada e porta vinculada ao loopback. A inicialização pode consumir vários GB de memória.
 
@@ -96,13 +100,19 @@ py -3.12 -m venv .venv
 python -m pip install -r ml/requirements-notebook.txt
 ```
 
-Inicie o projeto com `docker compose up --build` antes de executar a seção de avaliação dos modelos. Ela lê o artefato e o relatório gerados pelo treinamento do Compose e verifica que a série preparada no notebook corresponde à série usada no treino. O notebook não substitui nem retreina o pipeline automatizado. Todos os exemplos e gráficos descrevem cenários sintéticos, não vazamentos reais.
+Inicie o projeto com `docker compose up --build` antes de executar a seção de avaliação dos modelos. Ela lê o artefato e o relatório gerados pelo treinamento do Compose e verifica que a série preparada no notebook corresponde à série usada no treino. O notebook não substitui nem retreina o pipeline automatizado. Os gráficos de bancada mostram medições físicas. Os gráficos sobre desempenho do modelo usam cenários sintéticos.
 
-Para rodar sem Docker, instale `ml/requirements-training.txt` e execute `python ml/train_model.py` depois da preparação. Os arquivos preparados mantêm as transformações determinísticas e as unidades; o scaler do KNN é ajustado dentro do pipeline em cada treino. Os rótulos não entram nas features. Resultados descrevem somente o reconhecimento dos cenários simulados e não comprovam detecção no mundo real.
+Para rodar sem Docker, instale `ml/requirements-training.txt` e rode a sequência de geração e preparo acima e aponte o trainer para os três arquivos produzidos.
+
+```powershell
+python ml/train_model.py --features data/ml/bench-household/prepared/features.csv --labels data/ml/bench-household/prepared/labels.csv --metadata data/ml/bench-household/prepared/metadata.csv --output-dir data/ml/bench-household/training
+```
+
+Esse comando grava o resultado em um diretório separado do artefato inicial do Compose. Para avaliar esse resultado no notebook, defina `$env:AQUAFLOW_NOTEBOOK_TRAINING_DIR = "data/ml/bench-household/training"` na sessão que iniciar o kernel. Os arquivos preparados mantêm as transformações determinísticas e as unidades; o scaler do KNN é ajustado dentro do pipeline em cada treino. Os rótulos não entram nas features. Resultados descrevem somente o reconhecimento dos cenários simulados e não comprovam detecção no mundo real.
 
 ## Inferir em uma nova série simulada
 
-Depois de treinar e preparar o modelo pelo fluxo acima, gere uma série com outro período e outra seed. Em seguida, use o mesmo preparador (`prepare_dataset.py`) utilizado no treinamento e rode a inferência offline:
+Com o artefato inicial do Compose disponível em `data/ml/training-bench-v2`, gere uma série com outro período e outra seed. Em seguida, use o mesmo preparador (`prepare_dataset.py`) utilizado no treinamento e rode a inferência offline:
 
 ```powershell
 docker compose --profile tools run --rm ml-trainer python build_real_dataset.py --bench-dir data/dados_reais --bench-calibration collection/bench-calibration-v1.json --output data/ml/inference/raw/household_readings.csv --seed 99 --start 2026-09-17T00:00:00-03:00 --timezone America/Sao_Paulo --days 4
@@ -110,11 +120,17 @@ docker compose --profile tools run --rm ml-trainer python prepare_dataset.py pre
 docker compose --profile tools run --rm ml-trainer python predict_model.py
 ```
 
+Para usar o artefato treinado sem Docker em `data/ml/bench-household/training`, rode os dois passos de geração e preparo acima e passe o modelo e o relatório desse diretório:
+
+```powershell
+docker compose --profile tools run --rm ml-trainer python predict_model.py --model data/ml/bench-household/training/best_model.joblib --training-report data/ml/bench-household/training/metrics.json
+```
+
 A CLI verifica o fuso, o conjunto de features e o hash do modelo contra o relatório de treinamento. Ela grava `data/ml/predictions/predictions.csv` com classificação, probabilidade e versão do artefato por leitura, além de `prediction_manifest.json` com hashes, contagens e limitações. A inferência não recebe os rótulos da série nova, não altera a API nem os alertas e não confirma anomalias reais. Os arquivos permanecem locais em `data/ml/`.
 
 ## Acompanhar inferências da aplicação
 
-Para medidores cadastrados com intervalo esperado inferior a cinco minutos, o worker agrupa as leituras em janelas fixas de cinco minutos. Isso inclui o ESP32 cadastrado com cadência de cinco segundos. O worker calcula o consumo pela diferença do contador acumulado entre os pontos finais de janelas consecutivas e divide pelo tempo observado para obter a vazão média. A inferência fica associada à última leitura válida da janela e aguarda um intervalo esperado após o fechamento. Cobertura insuficiente, lacunas, volume ausente e queda no contador deixam a janela como não avaliada. Leituras atrasadas ficam no histórico. Uma janela já avaliada não é reprocessada pela mesma versão. Medidores com cadência de cinco minutos ou mais seguem com inferência por leitura.
+Para medidores cadastrados com intervalo esperado inferior a cinco minutos, o worker agrupa as leituras em janelas fixas de cinco minutos. Isso inclui o ESP32 cadastrado com cadência de cinco segundos. O worker calcula o consumo pela diferença do contador acumulado entre os pontos finais de janelas consecutivas e divide pelo tempo observado para obter a vazão média. A inferência fica associada à última leitura válida da janela e aguarda um intervalo esperado após o fechamento. Cobertura insuficiente, volume ausente, queda no contador, timestamps duplicados e separações superiores ao maior valor entre 60 s e 1,5 vez a cadência esperada deixam a janela sem avaliação. Veja os [critérios de cobertura](../docs/metricas-e-parametros.md#regras-de-monitoramento). Leituras atrasadas ficam no histórico. Uma janela já avaliada não é reprocessada pela mesma versão. Medidores com cadência de cinco minutos ou mais seguem com inferência por leitura.
 
 O worker processa leituras novas persistidas no PostgreSQL. Ele fica separado da imagem da API e é iniciado pelo Compose depois que o treinamento termina com sucesso. Para iniciar a solução completa, use:
 
@@ -124,7 +140,7 @@ docker compose up --build
 
 Para retreinar e promover um candidato, use **Modelos e treinamento → Treinar novamente** na conta administradora. O worker confere o artefato ativo ao processar leituras. O comando de treino do Compose atualiza o artefato inicial, usado quando não existe um candidato ativo.
 
-O worker registra uma avaliação por leitura e versão. Previsões positivas podem abrir ou atualizar um aviso experimental do medidor. A API autenticada `GET /api/v1/properties/{property_id}/ml-inferences` expõe os resultados e atributos para as telas da propriedade. As regras determinísticas continuam funcionando sem o worker.
+O worker registra uma avaliação por leitura e versão. Duas avaliações positivas consecutivas do mesmo medidor, na mesma versão de inferência, podem abrir um aviso experimental. Novas avaliações positivas do mesmo episódio podem estender um aviso aberto ou reconhecido. A API autenticada `GET /api/v1/properties/{property_id}/ml-inferences` expõe os resultados e atributos para as telas da propriedade. As regras determinísticas continuam funcionando sem o worker.
 
 Para conferir o fluxo completo usando o broker, a API e um PostgreSQL de teste isolado, primeiro treine o artefato atualizado como acima e depois execute:
 
