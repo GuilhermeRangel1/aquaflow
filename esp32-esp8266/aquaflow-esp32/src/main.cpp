@@ -5,6 +5,7 @@
 #include "config.h"
 #include "secrets.h"
 #include "flow_sensor.h"
+#include "server_time.h"
 #include "telemetry_client.h"
 
 namespace {
@@ -40,21 +41,42 @@ void connectWiFi() {
     Serial.printf("\nWiFi conectado, IP %s\n", WiFi.localIP().toString().c_str());
 }
 
-// O backend exige recorded_at com timezone; sincronizamos via NTP para obter UTC real.
+bool clockIsSet() {
+    return time(nullptr) > 24 * 3600;
+}
+
+// O backend exige recorded_at com timezone, entao a placa precisa do horario UTC real.
+// Primeiro tenta o NTP da internet. Se ele nao responder (rede que bloqueia ou perde NTP),
+// pede o horario ao servidor AquaFlow na rede local, cujo relogio e sincronizado pelo
+// sistema. O NTP continua rodando em segundo plano e corrige o relogio quando responder.
 void syncTime() {
     configTime(0, 0, "pool.ntp.org", "time.nist.gov");
     Serial.print("Sincronizando horario via NTP");
     unsigned long startedAt = millis();
-    time_t now = time(nullptr);
-    while (now < 24 * 3600) {
-        if (millis() - startedAt >= NTP_SYNC_TIMEOUT_MS) {
-            restartBoard("sem horario via NTP dentro do tempo limite");
-        }
+    while (!clockIsSet() && millis() - startedAt < NTP_SYNC_TIMEOUT_MS) {
         delay(500);
         Serial.print(".");
-        now = time(nullptr);
     }
-    Serial.println("\nHorario sincronizado.");
+    if (clockIsSet()) {
+        Serial.println("\nHorario sincronizado via NTP.");
+        return;
+    }
+
+    Serial.printf("\nNTP sem resposta; pedindo o horario ao servidor %s:%u",
+                  MQTT_BROKER_HOST, static_cast<unsigned>(SERVER_TIME_HTTP_PORT));
+    while (!clockIsSet()) {
+        if (millis() - startedAt >= TIME_SYNC_TIMEOUT_MS) {
+            restartBoard("sem horario (NTP e servidor) dentro do tempo limite");
+        }
+        if (setClockFromServer(MQTT_BROKER_HOST, SERVER_TIME_HTTP_PORT,
+                               SERVER_TIME_HTTP_TIMEOUT_MS)) {
+            Serial.println("\nHorario obtido do servidor AquaFlow.");
+            return;
+        }
+        Serial.print(".");
+        delay(1000);
+    }
+    Serial.println("\nHorario sincronizado via NTP.");
 }
 
 String isoTimestampNow() {

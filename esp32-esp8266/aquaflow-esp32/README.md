@@ -22,10 +22,16 @@ O [ensaio com ESP32 e YF-S201](../../docs/validacao-integracao.md#esp32-físico-
   reenviada com o **mesmo** `event_id` (o ingestor deduplica por `device_id` + `event_id`).
 - Credenciais e host do broker ficam em `include/secrets.h`; porta e QoS em `include/config.h`.
 - **Recuperacao automatica** (a partir da versao 0.2.0): a placa reinicia sozinha se nao
-  conectar ao Wi-Fi em 30 s, se nao obtiver o horario via NTP em 30 s ou se passar 2 minutos
+  conectar ao Wi-Fi em 30 s, se nao obtiver o horario em 30 s ou se passar 2 minutos
   sem nenhuma leitura confirmada pelo broker. Sem isso, uma queda de rede podia deixar a
   placa parada com a luz acesa e sem enviar nada. O monitor serial mostra o motivo antes
   de reiniciar ("Reiniciando a placa: ..."). Os prazos ficam em `include/config.h`.
+- **Horario pelo servidor** (a partir da versao 0.2.1): a placa tenta o NTP da internet por
+  10 s. Se ele nao responder, pede o horario ao servidor AquaFlow na rede local: le o
+  cabecalho HTTP `Date` da interface web, na porta 3000 do mesmo IP do broker
+  (`MQTT_BROKER_HOST`). O relogio desse computador ja e sincronizado pelo sistema. O NTP
+  continua tentando em segundo plano e corrige o relogio quando responder. O monitor
+  serial mostra "Horario obtido do servidor AquaFlow." quando o plano B e usado.
 
 ## Pre-requisitos
 
@@ -75,7 +81,7 @@ pio device monitor      # acompanha o log serial em 115200 bps
 ### Ensaio na aplicação
 
 1. Suba o AquaFlow e cadastre um medidor dedicado ao ESP32, com intervalo de cinco segundos. Use o serial e a chave desse medidor no firmware.
-2. Conecte a placa e o computador à mesma rede. A placa precisa alcançar o broker na porta 1883 e sincronizar o relógio por NTP.
+2. Conecte a placa e o computador à mesma rede. A placa precisa alcançar o broker na porta 1883 e obter o horário por NTP ou, se o NTP falhar, pela interface web na porta 3000 do mesmo computador.
 3. Abra **Medidores → Ver detalhes** no medidor cadastrado. Aguarde a primeira publicação para estabelecer a referência do contador, depois passe um volume conhecido pelo sensor.
 4. Confira se o horário da última leitura e a vazão mudam na tela, sem recarregar a página. A placa tenta publicar a cada cinco segundos e o detalhe consulta a API a cada cinco segundos.
 5. Se a leitura não aparecer, confira Wi-Fi, NTP e PUBACK no monitor serial. Um PUBACK confirma o recebimento pelo broker. Consulte os logs do ingestor para verificar a aceitação pela API.
